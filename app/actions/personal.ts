@@ -1,0 +1,84 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { requireUser } from "@/lib/auth";
+import type { ActionState } from "@/lib/action-state";
+import { prisma } from "@/lib/prisma";
+
+const amountSchema = z
+  .coerce
+  .number()
+  .positive()
+  .finite()
+  .max(9999999999.99)
+  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-7);
+
+const transactionSchema = z.object({
+  amount: amountSchema,
+  type: z.enum(["INCOME", "EXPENSE"]),
+  category: z.string().trim().min(1).max(60),
+  description: z.string().trim().max(240).optional(),
+  date: z.coerce.date(),
+});
+
+function readTransaction(formData: FormData) {
+  return transactionSchema.safeParse({
+    amount: formData.get("amount"),
+    type: formData.get("type"),
+    category: formData.get("category"),
+    description: formData.get("description") || undefined,
+    date: formData.get("date") || new Date(),
+  });
+}
+
+export async function createPersonalTransaction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = readTransaction(formData);
+  if (!parsed.success) return { error: "Periksa kembali data transaksi Anda." };
+
+  const user = await requireUser();
+  await prisma.$transaction(async (tx) => {
+    await tx.personalTransaction.create({
+      data: { ...parsed.data, userId: user.id },
+    });
+  });
+  revalidatePath("/dashboard");
+  return { success: "Transaksi berhasil ditambahkan." };
+}
+
+export async function updatePersonalTransaction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const id = z.string().uuid().safeParse(formData.get("id"));
+  const parsed = readTransaction(formData);
+  if (!id.success || !parsed.success) {
+    return { error: "Data transaksi tidak valid." };
+  }
+
+  const user = await requireUser();
+  const result = await prisma.$transaction(async (tx) => {
+    return tx.personalTransaction.updateMany({
+      where: { id: id.data, userId: user.id },
+      data: parsed.data,
+    });
+  });
+  if (result.count !== 1) return { error: "Transaksi tidak ditemukan." };
+  revalidatePath("/dashboard");
+  return { success: "Transaksi berhasil diperbarui." };
+}
+
+export async function deletePersonalTransaction(formData: FormData) {
+  const id = z.string().uuid().parse(formData.get("id"));
+  const user = await requireUser();
+  const result = await prisma.$transaction(async (tx) => {
+    return tx.personalTransaction.deleteMany({
+      where: { id, userId: user.id },
+    });
+  });
+  if (result.count !== 1) throw new Error("Transaksi tidak ditemukan.");
+  revalidatePath("/dashboard");
+}
