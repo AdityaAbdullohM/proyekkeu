@@ -8,7 +8,7 @@ Aplikasi pengelolaan transaksi pribadi dan patungan grup menggunakan Next.js App
 2. Salin `.env.example` menjadi `.env.local`, lalu isi URL/key Supabase dan dua connection string database.
    - `DATABASE_URL`: Supabase transaction pooler port `6543` dengan parameter `pgbouncer=true`.
    - `DIRECT_URL`: koneksi direct PostgreSQL port `5432`, dipakai Prisma untuk operasi schema.
-3. Pada Supabase Authentication, aktifkan provider Google dan tambahkan URL callback berikut ke **Redirect URLs**:
+3. Pada Supabase Authentication, aktifkan provider Google, atur **Site URL** ke origin production, dan tambahkan URL callback berikut ke **Redirect URLs**:
    - `http://localhost:3000/auth/callback`
    - URL production Vercel Anda, misalnya `https://nama-aplikasi.vercel.app/auth/callback`
 4. Pasang dependency, siapkan schema, kemudian jalankan:
@@ -37,7 +37,7 @@ Tes tersebut menggunakan fitur type stripping Node.js 22.
 
 ## Deploy ke Vercel
 
-Impor repository ke Vercel, atur framework preset Next.js, dan masukkan variabel yang sama dengan `.env.example` pada **Project Settings → Environment Variables**. Set `NEXT_PUBLIC_SITE_URL` ke origin deployment production. Jalankan `npx prisma db push` sekali terhadap database Supabase sebelum pengguna pertama kali masuk, atau gunakan migration yang sudah di-commit melalui script `db:migrate`.
+Impor repository ke Vercel, atur framework preset Next.js, dan masukkan variabel yang sama dengan `.env.example` pada **Project Settings → Environment Variables**. Atur **Site URL** Supabase ke origin deployment production dan pastikan callback production ada di daftar **Redirect URLs**. Callback mengarahkan pengguna kembali ke origin yang memulai login. Jalankan `npx prisma db push` sekali terhadap database Supabase sebelum pengguna pertama kali masuk, atau gunakan migration yang sudah di-commit melalui script `db:migrate`.
 
 Vercel menyediakan `VERCEL_URL` secara otomatis. Tambahkan origin `https://$VERCEL_URL` atau domain production ke daftar redirect URL Supabase; preview deployments dapat ditambahkan dengan pola URL preview yang sesuai kebijakan project Supabase.
 

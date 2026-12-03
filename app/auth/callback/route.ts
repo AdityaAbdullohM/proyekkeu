@@ -53,6 +53,5 @@ export async function GET(request: NextRequest) {
     });
   });
 
-  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
-  return NextResponse.redirect(new URL("/dashboard", origin));
+  return NextResponse.redirect(new URL("/dashboard", request.url));
 }
