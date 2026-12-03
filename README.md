@@ -8,6 +8,7 @@ Aplikasi pengelolaan transaksi pribadi dan patungan grup menggunakan Next.js App
 2. Salin `.env.example` menjadi `.env.local`, lalu isi URL/key Supabase dan dua connection string database.
    - `DATABASE_URL`: Supabase transaction pooler port `6543` dengan parameter `pgbouncer=true`.
    - `DIRECT_URL`: koneksi direct PostgreSQL port `5432`, dipakai Prisma untuk operasi schema.
+   - `ADMIN_EMAILS`: daftar email admin yang dipisahkan koma dan boleh membuka halaman `/admin`.
 3. Pada Supabase Authentication, aktifkan provider Google, atur **Site URL** ke origin production, dan tambahkan URL callback berikut ke **Redirect URLs**:
    - `http://localhost:3000/auth/callback`
    - URL production Vercel Anda, misalnya `https://nama-aplikasi.vercel.app/auth/callback`
@@ -45,4 +46,5 @@ Vercel menyediakan `VERCEL_URL` secara otomatis. Tambahkan origin `https://$VERC
 
 - Server Actions memvalidasi payload dengan Zod dan menentukan identitas pengguna dari Supabase session, bukan dari input form.
 - Query transaksi pribadi dan grup memeriksa kepemilikan/keanggotaan di sisi server.
+- Halaman `/admin` dibatasi di sisi server ke email yang tercantum pada `ADMIN_EMAILS`.
 - Jangan pernah menambahkan `service_role` key atau kredensial database ke variabel berawalan `NEXT_PUBLIC_`.

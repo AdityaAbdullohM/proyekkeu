@@ -5,12 +5,23 @@ import { useActionState } from "react";
 import { ArrowRight, Plus, X } from "lucide-react";
 import { createGroup, joinGroupByCode } from "@/app/actions/group";
 import { ActionFeedback } from "@/components/action-feedback";
+import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { initialActionState } from "@/lib/action-state";
 
 type ModalMode = "create" | "join" | null;
 
 export function GroupForms() {
   const [mode, setMode] = useState<ModalMode>(null);
+  const confirmCreate = useConfirmationSubmit({
+    title: "Buat grup patungan?",
+    text: "Grup baru akan dibuat dan Anda menjadi admin grup.",
+    confirmButtonText: "Ya, buat grup",
+  });
+  const confirmJoin = useConfirmationSubmit({
+    title: "Gabung ke grup?",
+    text: "Akun Anda akan ditambahkan sebagai anggota grup.",
+    confirmButtonText: "Ya, gabung",
+  });
   const [createState, createAction, creating] = useActionState(
     createGroup,
     initialActionState,
@@ -72,7 +83,7 @@ export function GroupForms() {
               </button>
             </div>
             {mode === "create" ? (
-              <form action={createAction} className="space-y-4">
+              <form action={createAction} className="space-y-4" onSubmit={confirmCreate}>
                 <label className="block text-sm font-medium text-zinc-700">
                   Nama grup
                   <input
@@ -103,7 +114,7 @@ export function GroupForms() {
                 <ActionFeedback state={createState} />
               </form>
             ) : (
-              <form action={joinAction} className="space-y-4">
+              <form action={joinAction} className="space-y-4" onSubmit={confirmJoin}>
                 <label className="block text-sm font-medium text-zinc-700">
                   Kode undangan
                   <input

@@ -4,15 +4,21 @@ import { useActionState } from "react";
 import { Plus } from "lucide-react";
 import { createPersonalTransaction } from "@/app/actions/personal";
 import { ActionFeedback } from "@/components/action-feedback";
+import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { initialActionState } from "@/lib/action-state";
 
 export function PersonalTransactionForm() {
+  const confirmSave = useConfirmationSubmit({
+    title: "Simpan transaksi?",
+    text: "Data transaksi ini akan ditambahkan ke catatan keuangan Anda.",
+    confirmButtonText: "Ya, simpan",
+  });
   const [state, action, pending] = useActionState(
     createPersonalTransaction,
     initialActionState,
   );
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-4" onSubmit={confirmSave}>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium text-slate-600">
           Jenis transaksi

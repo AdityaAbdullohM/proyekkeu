@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { Plus, X } from "lucide-react";
 import { addGroupExpense } from "@/app/actions/group";
 import { ActionFeedback } from "@/components/action-feedback";
+import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { initialActionState } from "@/lib/action-state";
 import { formatIDR } from "@/lib/format";
 
@@ -22,6 +23,11 @@ export function AddGroupExpense({
   const [selected, setSelected] = useState<string[]>(members.map(({ id }) => id));
   const [totalCents, setTotalCents] = useState(0);
   const [shareCents, setShareCents] = useState<Record<string, number>>({});
+  const confirmSave = useConfirmationSubmit({
+    title: "Simpan pengeluaran patungan?",
+    text: "Pengeluaran dan pembagian nominalnya akan dicatat untuk anggota grup.",
+    confirmButtonText: "Ya, simpan",
+  });
   const [state, action, pending] = useActionState(
     addGroupExpense,
     initialActionState,
@@ -84,7 +90,7 @@ export function AddGroupExpense({
                 <X size={18} />
               </button>
             </div>
-            <form action={action} className="space-y-4">
+            <form action={action} className="space-y-4" onSubmit={confirmSave}>
               <input name="groupId" type="hidden" value={groupId} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm font-medium text-slate-600 sm:col-span-2">

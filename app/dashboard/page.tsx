@@ -11,6 +11,7 @@ import { GroupForms } from "@/components/group-forms";
 import { PersonalTransactionForm } from "@/components/personal-transaction-form";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TransactionList } from "@/components/transaction-list";
+import { isAdminEmail } from "@/lib/admin";
 import { requireUser } from "@/lib/auth";
 import { formatIDR } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
@@ -19,6 +20,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
   const authUser = await requireUser();
+  const isAdmin = isAdminEmail(authUser.email);
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -100,6 +102,14 @@ export default async function DashboardPage() {
           <span className="hidden text-sm text-zinc-500 sm:block">
             {displayName}
           </span>
+          {isAdmin && (
+            <Link
+              className="text-sm font-medium text-zinc-600 hover:text-zinc-950"
+              href="/admin"
+            >
+              Admin
+            </Link>
+          )}
           <SignOutButton />
         </div>
       </header>

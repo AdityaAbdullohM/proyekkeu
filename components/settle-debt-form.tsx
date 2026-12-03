@@ -1,6 +1,7 @@
 "use client";
 
 import { settleDebt } from "@/app/actions/group";
+import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { formatIDR } from "@/lib/format";
 
 export function SettleDebtForm({
@@ -15,20 +16,14 @@ export function SettleDebtForm({
   amountCents: number;
 }) {
   const amountLabel = formatIDR(amountCents / 100);
+  const confirmSettlement = useConfirmationSubmit({
+    title: "Konfirmasi pelunasan?",
+    text: `Catat pelunasan ${amountLabel} kepada ${receiverName}?`,
+    confirmButtonText: "Ya, lunasi",
+  });
 
   return (
-    <form
-      action={settleDebt}
-      onSubmit={(event) => {
-        if (
-          !window.confirm(
-            `Konfirmasi pelunasan ${amountLabel} kepada ${receiverName}?`,
-          )
-        ) {
-          event.preventDefault();
-        }
-      }}
-    >
+    <form action={settleDebt} onSubmit={confirmSettlement}>
       <input name="groupId" type="hidden" value={groupId} />
       <input name="receiverId" type="hidden" value={receiverId} />
       <input name="amountCents" type="hidden" value={amountCents} />
