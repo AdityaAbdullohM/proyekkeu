@@ -1,3 +1,5 @@
+"use client";
+
 import { LogOut } from "lucide-react";
 import { signOut } from "@/app/actions/auth";
 import { useConfirmationSubmit } from "@/components/confirmation-submit";
