@@ -31,16 +31,33 @@ export async function middleware(request: NextRequest) {
     data: { user },
     error,
   } = await supabase.auth.getUser();
-  if (error && error.name !== "AuthSessionMissingError") {
+  const isInvalidRefreshToken =
+    error?.code === "refresh_token_not_found" ||
+    error?.code === "refresh_token_already_used" ||
+    error?.code === "session_expired" ||
+    (error?.name === "AuthApiError" &&
+      /invalid refresh token/i.test(error.message));
+
+  if (
+    error &&
+    error.name !== "AuthSessionMissingError" &&
+    !isInvalidRefreshToken
+  ) {
     throw new Error(`Unable to verify your session: ${error.message}`);
   }
 
-  const isProtected = /^\/(dashboard|groups)(\/|$)/.test(request.nextUrl.pathname);
+  const isProtected = /^\/(dashboard|groups|admin)(\/|$)/.test(
+    request.nextUrl.pathname,
+  );
   if (isProtected && !user) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     loginUrl.searchParams.set("next", request.nextUrl.pathname);
-    return NextResponse.redirect(loginUrl);
+    const redirectResponse = NextResponse.redirect(loginUrl);
+    for (const cookie of response.cookies.getAll()) {
+      redirectResponse.cookies.set(cookie);
+    }
+    return redirectResponse;
   }
 
   if (request.nextUrl.pathname === "/login" && user) {

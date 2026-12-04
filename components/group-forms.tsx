@@ -35,14 +35,14 @@ export function GroupForms() {
     <>
       <div className="flex flex-wrap gap-2">
         <button
-          className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-3.5 py-2.5 text-sm font-medium text-white hover:bg-zinc-700"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-amber-900/10 transition hover:from-amber-600 hover:to-orange-600"
           onClick={() => setMode("create")}
           type="button"
         >
           <Plus size={15} /> Buat grup
         </button>
         <button
-          className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3.5 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-50"
           onClick={() => setMode("join")}
           type="button"
         >

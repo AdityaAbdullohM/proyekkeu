@@ -9,7 +9,16 @@ import {
 } from "recharts";
 import { formatIDR } from "@/lib/format";
 
-const colors = ["#059669", "#27272a", "#71717a", "#e11d48", "#a1a1aa", "#047857"];
+const colors = [
+  "#10b981",
+  "#3b82f6",
+  "#8b5cf6",
+  "#f97316",
+  "#ec4899",
+  "#06b6d4",
+  "#84cc16",
+  "#f59e0b",
+];
 
 export type ExpenseCategoryTotal = {
   category: string;
@@ -63,19 +72,35 @@ export function ExpenseChart({ data }: { data: ExpenseCategoryTotal[] }) {
           </span>
         </div>
       </div>
-      <ul className="space-y-3">
+      <ul className="space-y-3.5">
         {data.map((item, index) => (
-          <li className="flex items-center justify-between gap-3" key={item.category}>
-            <span className="flex min-w-0 items-center gap-2 text-sm text-zinc-600">
-              <span
-                className="h-2.5 w-2.5 shrink-0 rounded-full"
-                style={{ backgroundColor: colors[index % colors.length] }}
+          <li className="space-y-1.5" key={item.category}>
+            <div className="flex items-center justify-between gap-3">
+              <span className="flex min-w-0 items-center gap-2 text-sm text-zinc-600">
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: colors[index % colors.length] }}
+                />
+                <span className="truncate">{item.category}</span>
+              </span>
+              <span className="shrink-0 text-right">
+                <span className="block text-sm font-medium tabular-nums text-zinc-900">
+                  {formatIDR(item.amount)}
+                </span>
+                <span className="block text-[11px] tabular-nums text-zinc-400">
+                  {((item.amount / total) * 100).toFixed(0)}%
+                </span>
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-zinc-100">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  backgroundColor: colors[index % colors.length],
+                  width: `${(item.amount / total) * 100}%`,
+                }}
               />
-              <span className="truncate">{item.category}</span>
-            </span>
-            <span className="shrink-0 text-sm font-medium tabular-nums text-zinc-900">
-              {formatIDR(item.amount)}
-            </span>
+            </div>
           </li>
         ))}
       </ul>

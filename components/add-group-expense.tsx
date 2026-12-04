@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useActionState } from "react";
 import { Plus, X } from "lucide-react";
 import { addGroupExpense } from "@/app/actions/group";
+import { AmountInput } from "@/components/amount-input";
 import { ActionFeedback } from "@/components/action-feedback";
 import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { initialActionState } from "@/lib/action-state";
@@ -106,14 +107,13 @@ export function AddGroupExpense({
                 </label>
                 <label className="text-sm font-medium text-slate-600">
                   Total (Rp)
-                  <input
-                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-ink outline-none focus:border-forest"
-                    min="0.01"
+                  <AmountInput
+                    className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-right tabular-nums text-ink outline-none focus:border-forest"
+                    min={0.01}
                     name="totalAmount"
-                    onChange={(event) => setTotalCents(parseCents(event.target.value))}
+                    onAmountChange={(value) => setTotalCents(parseCents(value))}
+                    placeholder="0"
                     required
-                    step="0.01"
-                    type="number"
                   />
                 </label>
                 <label className="text-sm font-medium text-slate-600">
@@ -176,19 +176,17 @@ export function AddGroupExpense({
                       />
                       <span className="min-w-0 flex-1 truncate">{member.label}</span>
                       {splitType === "EXACT" && selected.includes(member.id) && (
-                        <input
+                        <AmountInput
                           aria-label={`Nominal bagian ${member.label}`}
                           className="w-32 rounded-lg border border-zinc-200 px-2 py-1.5 text-right text-sm tabular-nums"
-                          min="0"
+                          min={0}
                           name={`amount_${member.id}`}
                           placeholder="Rp"
                           required
-                          step="0.01"
-                          type="number"
-                          onChange={(event) =>
+                          onAmountChange={(value) =>
                             setShareCents((current) => ({
                               ...current,
-                              [member.id]: parseCents(event.target.value),
+                              [member.id]: parseCents(value),
                             }))
                           }
                         />

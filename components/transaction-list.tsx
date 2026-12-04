@@ -7,6 +7,7 @@ import {
   deletePersonalTransaction,
   updatePersonalTransaction,
 } from "@/app/actions/personal";
+import { AmountInput } from "@/components/amount-input";
 import { ActionFeedback } from "@/components/action-feedback";
 import { initialActionState } from "@/lib/action-state";
 import { dateLabel, rupiah } from "@/lib/format";
@@ -91,14 +92,12 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
           </label>
           <label className="text-xs font-semibold text-slate-500">
             Nominal (Rp)
-            <input
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-ink"
+            <AmountInput
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-right text-sm tabular-nums text-ink"
               defaultValue={transaction.amount}
-              min="1"
+              min={1}
               name="amount"
               required
-              step="0.01"
-              type="number"
             />
           </label>
           <label className="text-xs font-semibold text-slate-500">

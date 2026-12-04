@@ -6,25 +6,40 @@ import {
   ShieldCheck,
   UsersRound,
 } from "lucide-react";
+import { AccountBadge } from "@/components/account-badge";
 import { AdminUsers, type AdminUser } from "@/components/admin-users";
 import { SignOutButton } from "@/components/sign-out-button";
 import { requireAdmin } from "@/lib/admin";
+import { getProfileAvatarUrls } from "@/lib/profile";
 import { prisma } from "@/lib/prisma";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  await requireAdmin();
+  const authUser = await requireAdmin();
   const users = await prisma.user.findMany({
     select: {
       id: true,
       name: true,
       email: true,
+      avatarUrl: true,
       createdAt: true,
       _count: { select: { personalTransactions: true, memberships: true } },
     },
     orderBy: { createdAt: "desc" },
   });
+  const adminProfile = users.find((user) => user.id === authUser.id);
+  const accountName =
+    adminProfile?.name ??
+    authUser.user_metadata?.full_name ??
+    authUser.email?.split("@")[0] ??
+    "Admin";
+  const avatarUrls = [
+    ...new Set([
+      ...getProfileAvatarUrls({ avatar_url: adminProfile?.avatarUrl }),
+      ...getProfileAvatarUrls(authUser.user_metadata),
+    ]),
+  ];
 
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
@@ -68,6 +83,11 @@ export default async function AdminPage() {
           <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 sm:inline-flex">
             <ShieldCheck size={14} /> Admin
           </span>
+          <AccountBadge
+            avatarUrls={avatarUrls}
+            email={authUser.email ?? ""}
+            name={accountName}
+          />
           <SignOutButton />
         </div>
       </header>

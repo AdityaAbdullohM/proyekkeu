@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { getProfileAvatarUrl } from "@/lib/profile";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/utils/supabase/server";
 
@@ -24,6 +25,7 @@ export async function GET(request: NextRequest) {
 
   const email = user.email;
   const metadata = user.user_metadata;
+  const avatarUrl = getProfileAvatarUrl(metadata);
   await prisma.$transaction(async (tx) => {
     await tx.user.upsert({
       where: { id: user.id },
@@ -35,8 +37,7 @@ export async function GET(request: NextRequest) {
             : typeof metadata.name === "string"
               ? metadata.name
               : null,
-        avatarUrl:
-          typeof metadata.avatar_url === "string" ? metadata.avatar_url : null,
+        avatarUrl,
       },
       create: {
         id: user.id,
@@ -47,8 +48,7 @@ export async function GET(request: NextRequest) {
             : typeof metadata.name === "string"
               ? metadata.name
               : null,
-        avatarUrl:
-          typeof metadata.avatar_url === "string" ? metadata.avatar_url : null,
+        avatarUrl,
       },
     });
   });

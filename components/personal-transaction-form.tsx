@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Plus } from "lucide-react";
 import { createPersonalTransaction } from "@/app/actions/personal";
+import { AmountInput } from "@/components/amount-input";
 import { ActionFeedback } from "@/components/action-feedback";
 import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { initialActionState } from "@/lib/action-state";
@@ -32,14 +33,12 @@ export function PersonalTransactionForm() {
         </label>
         <label className="text-sm font-medium text-slate-600">
           Nominal (Rp)
-          <input
-            className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-zinc-900 tabular-nums"
-            min="1"
+          <AmountInput
+            className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-right tabular-nums text-zinc-900"
+            min={1}
             name="amount"
-            placeholder="150000"
+            placeholder="150.000"
             required
-            step="0.01"
-            type="number"
           />
         </label>
         <label className="text-sm font-medium text-slate-600">
@@ -73,7 +72,7 @@ export function PersonalTransactionForm() {
         />
       </label>
       <button
-        className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700"
+        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-900/15 transition hover:from-emerald-700 hover:to-teal-700"
         disabled={pending}
         type="submit"
       >
