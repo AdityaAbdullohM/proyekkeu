@@ -1,14 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useActionState } from "react";
-import { ChevronDown, ChevronUp, Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ChevronDown, ChevronUp, Pencil, Trash2, X } from "lucide-react";
+import Swal from "sweetalert2";
 import {
   deletePersonalTransaction,
   updatePersonalTransaction,
 } from "@/app/actions/personal";
 import { AmountInput } from "@/components/amount-input";
 import { ActionFeedback } from "@/components/action-feedback";
+import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { initialActionState } from "@/lib/action-state";
 import { dateLabel, rupiah } from "@/lib/format";
 
@@ -27,6 +30,47 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
     updatePersonalTransaction,
     initialActionState,
   );
+  const [deleteState, deleteAction, deleting] = useActionState(
+    deletePersonalTransaction,
+    initialActionState,
+  );
+  const router = useRouter();
+  const handledDeleteMessage = useRef<string | null>(null);
+  const confirmDelete = useConfirmationSubmit({
+    title: "Hapus transaksi?",
+    text: `Transaksi "${transaction.category}" akan dihapus permanen.`,
+    confirmButtonText: "Ya, hapus",
+  });
+
+  useEffect(() => {
+    const message = deleteState.success ?? deleteState.error;
+    if (!message || handledDeleteMessage.current === message) return;
+    handledDeleteMessage.current = message;
+
+    if (deleteState.success) {
+      void Swal.fire({
+        title: "Transaksi dihapus",
+        text: deleteState.success,
+        icon: "success",
+        confirmButtonText: "Oke",
+        confirmButtonColor: "#059669",
+      }).then(() => router.refresh());
+      return;
+    }
+
+    void Swal.fire({
+      title: "Transaksi gagal dihapus",
+      text: message,
+      icon: "error",
+      confirmButtonText: "Tutup",
+    });
+  }, [deleteState, router]);
+
+  async function handleDeleteSubmit(event: FormEvent<HTMLFormElement>) {
+    handledDeleteMessage.current = null;
+    await confirmDelete(event);
+  }
+
   return (
     <li className="py-4">
       <div className="flex items-center justify-between gap-4">
@@ -59,16 +103,17 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
           <button
             aria-label="Ubah transaksi"
             className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-ink"
-            onClick={() => setOpen(!open)}
+            onClick={() => setOpen(true)}
             type="button"
           >
-            {open ? <ChevronUp size={16} /> : <Pencil size={16} />}
+            <Pencil size={16} />
           </button>
-          <form action={deletePersonalTransaction}>
+          <form action={deleteAction} onSubmit={handleDeleteSubmit}>
             <input name="id" type="hidden" value={transaction.id} />
             <button
               aria-label="Hapus transaksi"
-              className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+              className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+              disabled={deleting}
               type="submit"
             >
               <Trash2 size={16} />
@@ -77,69 +122,114 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
         </div>
       </div>
       {open && (
-        <form action={action} className="mt-4 grid gap-3 rounded-xl bg-canvas p-4 sm:grid-cols-2">
-          <input name="id" type="hidden" value={transaction.id} />
-          <label className="text-xs font-semibold text-slate-500">
-            Jenis
-            <select
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-ink"
-              defaultValue={transaction.type}
-              name="type"
-            >
-              <option value="EXPENSE">Pengeluaran</option>
-              <option value="INCOME">Pemasukan</option>
-            </select>
-          </label>
-          <label className="text-xs font-semibold text-slate-500">
-            Nominal (Rp)
-            <AmountInput
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-right text-sm tabular-nums text-ink"
-              defaultValue={transaction.amount}
-              min={1}
-              name="amount"
-              required
-            />
-          </label>
-          <label className="text-xs font-semibold text-slate-500">
-            Kategori
-            <input
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-ink"
-              defaultValue={transaction.category}
-              maxLength={60}
-              name="category"
-              required
-            />
-          </label>
-          <label className="text-xs font-semibold text-slate-500">
-            Tanggal
-            <input
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-ink"
-              defaultValue={new Date(transaction.date).toISOString().slice(0, 10)}
-              name="date"
-              required
-              type="date"
-            />
-          </label>
-          <label className="text-xs font-semibold text-slate-500 sm:col-span-2">
-            Catatan
-            <input
-              className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2 text-sm text-ink"
-              defaultValue={transaction.description ?? ""}
-              maxLength={240}
-              name="description"
-            />
-          </label>
-          <div className="sm:col-span-2">
-            <button
-              className="rounded-lg bg-forest px-3 py-2 text-sm font-semibold text-white"
-              disabled={pending}
-              type="submit"
-            >
-              {pending ? "Menyimpan..." : "Simpan perubahan"}
-            </button>
-            <ActionFeedback state={state} />
-          </div>
-        </form>
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setOpen(false);
+          }}
+        >
+          <section
+            aria-labelledby={`edit-transaction-${transaction.id}`}
+            aria-modal="true"
+            className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl sm:p-6"
+            role="dialog"
+          >
+            <div className="mb-5 flex items-start justify-between gap-4">
+              <div>
+                <h2
+                  className="text-lg font-semibold text-zinc-900"
+                  id={`edit-transaction-${transaction.id}`}
+                >
+                  Edit transaksi
+                </h2>
+                <p className="mt-1 text-sm text-zinc-500">
+                  Perbarui detail transaksi pribadimu.
+                </p>
+              </div>
+              <button
+                aria-label="Tutup modal edit"
+                className="rounded-lg p-2 text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900"
+                onClick={() => setOpen(false)}
+                type="button"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form action={action} className="grid gap-3 sm:grid-cols-2">
+              <input name="id" type="hidden" value={transaction.id} />
+              <label className="text-xs font-semibold text-slate-500">
+                Jenis
+                <select
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
+                  defaultValue={transaction.type}
+                  name="type"
+                >
+                  <option value="EXPENSE">Pengeluaran</option>
+                  <option value="INCOME">Pemasukan</option>
+                </select>
+              </label>
+              <label className="text-xs font-semibold text-slate-500">
+                Nominal (Rp)
+                <AmountInput
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-right text-sm tabular-nums text-ink"
+                  defaultValue={transaction.amount}
+                  min={1}
+                  name="amount"
+                  required
+                />
+              </label>
+              <label className="text-xs font-semibold text-slate-500">
+                Kategori
+                <input
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
+                  defaultValue={transaction.category}
+                  maxLength={60}
+                  name="category"
+                  required
+                />
+              </label>
+              <label className="text-xs font-semibold text-slate-500">
+                Tanggal
+                <input
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
+                  defaultValue={new Date(transaction.date).toISOString().slice(0, 10)}
+                  name="date"
+                  required
+                  type="date"
+                />
+              </label>
+              <label className="text-xs font-semibold text-slate-500 sm:col-span-2">
+                Catatan
+                <input
+                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
+                  defaultValue={transaction.description ?? ""}
+                  maxLength={240}
+                  name="description"
+                />
+              </label>
+              <div className="flex items-center justify-end gap-2 sm:col-span-2">
+                <button
+                  className="rounded-lg px-4 py-2 text-sm font-medium text-zinc-600 transition hover:bg-zinc-100"
+                  onClick={() => setOpen(false)}
+                  type="button"
+                >
+                  Batal
+                </button>
+                <button
+                  className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+                  disabled={pending}
+                  type="submit"
+                >
+                  {pending ? "Menyimpan..." : "Simpan perubahan"}
+                </button>
+              </div>
+              <div className="sm:col-span-2">
+                <ActionFeedback state={state} />
+              </div>
+            </form>
+          </section>
+        </div>
       )}
     </li>
   );

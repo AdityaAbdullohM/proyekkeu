@@ -165,9 +165,10 @@ export default async function DashboardPage() {
           </div>
           <div className="flex w-fit items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white backdrop-blur">
             <CalendarDays size={16} />
+            Hari ini,{" "}
             {new Intl.DateTimeFormat("id-ID", {
-              month: "long",
-              year: "numeric",
+              dateStyle: "full",
+              timeZone: "Asia/Jakarta",
             }).format(now)}
           </div>
         </div>

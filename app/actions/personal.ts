@@ -71,14 +71,19 @@ export async function updatePersonalTransaction(
   return { success: "Transaksi berhasil diperbarui." };
 }
 
-export async function deletePersonalTransaction(formData: FormData) {
-  const id = z.string().uuid().parse(formData.get("id"));
+export async function deletePersonalTransaction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const id = z.string().uuid().safeParse(formData.get("id"));
+  if (!id.success) return { error: "Data transaksi tidak valid." };
+
   const user = await requireUser();
   const result = await prisma.$transaction(async (tx) => {
     return tx.personalTransaction.deleteMany({
-      where: { id, userId: user.id },
+      where: { id: id.data, userId: user.id },
     });
   });
-  if (result.count !== 1) throw new Error("Transaksi tidak ditemukan.");
-  revalidatePath("/dashboard");
+  if (result.count !== 1) return { error: "Transaksi tidak ditemukan." };
+  return { success: "Transaksi berhasil dihapus." };
 }
