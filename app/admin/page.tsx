@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { ArrowLeft, UsersRound } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  CreditCard,
+  ShieldCheck,
+  UsersRound,
+} from "lucide-react";
+import { AdminUsers, type AdminUser } from "@/components/admin-users";
 import { SignOutButton } from "@/components/sign-out-button";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
@@ -19,80 +26,139 @@ export default async function AdminPage() {
     orderBy: { createdAt: "desc" },
   });
 
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  const totalTransactions = users.reduce(
+    (total, user) => total + user._count.personalTransactions,
+    0,
+  );
+  const totalMemberships = users.reduce(
+    (total, user) => total + user._count.memberships,
+    0,
+  );
+  const newUsersThisMonth = users.filter(
+    (user) => user.createdAt >= startOfMonth,
+  ).length;
+
+  const adminUsers: AdminUser[] = users.map((user) => ({
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    registeredAt: new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).format(user.createdAt),
+    transactionCount: user._count.personalTransactions,
+    groupCount: user._count.memberships,
+  }));
+
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-5 pb-16 pt-6 sm:px-8">
-      <header className="mb-9 flex items-center justify-between border-b border-zinc-200 pb-5">
+    <main className="mx-auto min-h-screen max-w-7xl px-5 pb-16 pt-6 sm:px-8">
+      <header className="mb-10 flex items-center justify-between border-b border-zinc-200 pb-5">
         <Link
-          className="inline-flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-950"
+          className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 transition hover:text-zinc-950"
           href="/dashboard"
         >
-          <ArrowLeft size={16} /> Dashboard
+          <ArrowLeft size={16} /> Kembali ke dashboard
         </Link>
-        <SignOutButton />
+        <div className="flex items-center gap-3">
+          <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 sm:inline-flex">
+            <ShieldCheck size={14} /> Admin
+          </span>
+          <SignOutButton />
+        </div>
       </header>
 
       <section>
-        <div className="mb-6 flex items-end justify-between gap-4">
+        <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-zinc-500">
-              Administrasi
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
+              RuangSaldo · Administrasi
             </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-zinc-950">
-              Data pengguna
+            <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
+              Pusat pengguna
             </h1>
-            <p className="mt-2 text-sm text-zinc-500">
-              Daftar akun yang sudah terdaftar di RuangSaldo.
+            <p className="mt-2 max-w-xl text-sm leading-6 text-zinc-500">
+              Pantau aktivitas akun dan keanggotaan komunitas dalam satu
+              tampilan.
             </p>
           </div>
-          <span className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-600">
-            <UsersRound size={16} />
-            {users.length} pengguna
-          </span>
+          <p className="text-sm text-zinc-500">
+            Diperbarui{" "}
+            {new Intl.DateTimeFormat("id-ID", {
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            }).format(new Date())}
+          </p>
         </div>
 
-        <div className="overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-card">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="bg-zinc-50 text-xs uppercase tracking-wide text-zinc-500">
-                <tr>
-                  <th className="px-5 py-3 font-medium">Nama</th>
-                  <th className="px-5 py-3 font-medium">Email</th>
-                  <th className="px-5 py-3 font-medium">Terdaftar</th>
-                  <th className="px-5 py-3 text-right font-medium">Transaksi</th>
-                  <th className="px-5 py-3 text-right font-medium">Keanggotaan grup</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {users.map((user) => (
-                  <tr key={user.id}>
-                    <td className="px-5 py-4 font-medium text-zinc-900">
-                      {user.name || "—"}
-                    </td>
-                    <td className="px-5 py-4 text-zinc-600">{user.email}</td>
-                    <td className="px-5 py-4 text-zinc-600">
-                      {new Intl.DateTimeFormat("id-ID", {
-                        dateStyle: "medium",
-                      }).format(user.createdAt)}
-                    </td>
-                    <td className="px-5 py-4 text-right tabular-nums text-zinc-600">
-                      {user._count.personalTransactions}
-                    </td>
-                    <td className="px-5 py-4 text-right tabular-nums text-zinc-600">
-                      {user._count.memberships}
-                    </td>
-                  </tr>
-                ))}
-                {users.length === 0 && (
-                  <tr>
-                    <td className="px-5 py-10 text-center text-zinc-500" colSpan={5}>
-                      Belum ada pengguna terdaftar.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-zinc-500">Total pengguna</p>
+              <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700">
+                <UsersRound size={18} />
+              </span>
+            </div>
+            <p className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950">
+              {users.length.toLocaleString("id-ID")}
+            </p>
+            <p className="mt-1 text-xs text-zinc-500">Akun terdaftar</p>
+          </article>
+
+          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-zinc-500">Pengguna baru</p>
+              <span className="rounded-xl bg-sky-50 p-2.5 text-sky-700">
+                <ArrowUpRight size={18} />
+              </span>
+            </div>
+            <p className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950">
+              {newUsersThisMonth.toLocaleString("id-ID")}
+            </p>
+            <p className="mt-1 text-xs text-zinc-500">Bergabung bulan ini</p>
+          </article>
+
+          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-zinc-500">
+                Total transaksi
+              </p>
+              <span className="rounded-xl bg-violet-50 p-2.5 text-violet-700">
+                <CreditCard size={18} />
+              </span>
+            </div>
+            <p className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950">
+              {totalTransactions.toLocaleString("id-ID")}
+            </p>
+            <p className="mt-1 text-xs text-zinc-500">
+              Transaksi pribadi tercatat
+            </p>
+          </article>
+
+          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-zinc-500">
+                Keanggotaan grup
+              </p>
+              <span className="rounded-xl bg-amber-50 p-2.5 text-amber-700">
+                <UsersRound size={18} />
+              </span>
+            </div>
+            <p className="mt-4 text-3xl font-semibold tracking-tight text-zinc-950">
+              {totalMemberships.toLocaleString("id-ID")}
+            </p>
+            <p className="mt-1 text-xs text-zinc-500">
+              Total keanggotaan pengguna
+            </p>
+          </article>
         </div>
+
+        <AdminUsers users={adminUsers} />
       </section>
     </main>
   );
