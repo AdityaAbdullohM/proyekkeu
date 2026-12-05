@@ -23,11 +23,18 @@ enum SplitType {
   EXACT
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
 model User {
   id                   String                @id @db.Uuid
   email                String                @unique
   name                 String?
   avatarUrl            String?
+  role                 UserRole              @default(USER)
+  isActive             Boolean               @default(true)
   createdAt            DateTime              @default(now())
   personalTransactions PersonalTransaction[]
   budgets              Budget[]
@@ -164,4 +171,17 @@ model Settlement {
   @@index([receiverId])
   @@index([date])
   @@index([groupId, date])
+}
+
+model AdminAuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String   @db.Uuid
+  action    String
+  targetId  String?
+  detail    String?
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([createdAt])
+  @@index([action])
 }

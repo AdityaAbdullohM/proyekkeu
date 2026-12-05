@@ -24,10 +24,30 @@ export default async function AdminPage() {
       email: true,
       avatarUrl: true,
       createdAt: true,
+      role: true,
+      isActive: true,
       _count: { select: { personalTransactions: true, memberships: true } },
     },
     orderBy: { createdAt: "desc" },
   });
+  const [groups, auditLogs, inactiveCount] = await Promise.all([
+    prisma.group.findMany({
+      select: {
+        id: true,
+        name: true,
+        inviteCode: true,
+        createdAt: true,
+        _count: { select: { members: true, expenses: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    }),
+    prisma.adminAuditLog.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    }),
+    prisma.user.count({ where: { isActive: false } }),
+  ]);
   const adminProfile = users.find((user) => user.id === authUser.id);
   const accountName =
     adminProfile?.name ??
@@ -68,6 +88,8 @@ export default async function AdminPage() {
     }).format(user.createdAt),
     transactionCount: user._count.personalTransactions,
     groupCount: user._count.memberships,
+    role: user.role,
+    isActive: user.isActive,
   }));
 
   return (
@@ -179,6 +201,61 @@ export default async function AdminPage() {
         </div>
 
         <AdminUsers users={adminUsers} />
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-2">
+          <section className="rounded-2xl border border-zinc-200 bg-white shadow-card">
+            <div className="border-b border-zinc-100 px-6 py-5">
+              <h2 className="font-semibold text-zinc-950">Grup terbaru</h2>
+              <p className="mt-1 text-sm text-zinc-500">{groups.length} grup ditampilkan</p>
+            </div>
+            <div className="divide-y divide-zinc-100">
+              {groups.map((group) => (
+                <div className="flex items-center justify-between gap-4 px-6 py-4" key={group.id}>
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-zinc-900">{group.name}</p>
+                    <p className="mt-1 text-xs text-zinc-500">
+                      {group._count.members} anggota · {group._count.expenses} pengeluaran
+                    </p>
+                  </div>
+                  <code className="rounded-md bg-zinc-100 px-2 py-1 text-xs text-zinc-600">
+                    {group.inviteCode}
+                  </code>
+                </div>
+              ))}
+              {!groups.length && (
+                <p className="px-6 py-10 text-center text-sm text-zinc-500">Belum ada grup.</p>
+              )}
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-zinc-200 bg-white shadow-card">
+            <div className="border-b border-zinc-100 px-6 py-5">
+              <h2 className="font-semibold text-zinc-950">Audit aktivitas admin</h2>
+              <p className="mt-1 text-sm text-zinc-500">
+                {inactiveCount} akun saat ini nonaktif
+              </p>
+            </div>
+            <div className="divide-y divide-zinc-100">
+              {auditLogs.map((log) => (
+                <div className="px-6 py-4" key={log.id}>
+                  <p className="text-sm font-medium text-zinc-800">{log.action}</p>
+                  <p className="mt-1 truncate text-xs text-zinc-500">
+                    {log.detail ?? "Tanpa detail"} ·{" "}
+                    {new Intl.DateTimeFormat("id-ID", {
+                      dateStyle: "medium",
+                      timeStyle: "short",
+                    }).format(log.createdAt)}
+                  </p>
+                </div>
+              ))}
+              {!auditLogs.length && (
+                <p className="px-6 py-10 text-center text-sm text-zinc-500">
+                  Belum ada aktivitas admin.
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
       </section>
     </main>
   );

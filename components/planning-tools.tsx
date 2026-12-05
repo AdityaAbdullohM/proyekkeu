@@ -8,6 +8,7 @@ import { ActionFeedback } from "@/components/action-feedback";
 import { AmountInput } from "@/components/amount-input";
 import { initialActionState } from "@/lib/action-state";
 import { formatIDR } from "@/lib/format";
+import { EXPENSE_CATEGORIES } from "@/lib/transaction-categories";
 
 type Budget = { category: string; amount: number; spent: number };
 type SavingGoal = { id: string; name: string; targetAmount: number; savedAmount: number; deadline: string | null };
@@ -71,7 +72,12 @@ export function PlanningTools({ budgets, goals }: { budgets: Budget[]; goals: Sa
       <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
         <h2 className="text-base font-semibold text-zinc-900">Anggaran bulanan</h2>
         <form action={budgetAction} className="mt-4 grid gap-3 sm:grid-cols-3">
-          <input className="rounded-lg border border-zinc-200 px-3 py-2 text-sm" name="category" placeholder="Kategori" required />
+          <select className="rounded-lg border border-zinc-200 px-3 py-2 text-sm" name="category" required>
+            <option value="">Pilih kategori</option>
+            {EXPENSE_CATEGORIES.map((category) => (
+              <option key={category} value={category}>{category}</option>
+            ))}
+          </select>
           <AmountInput className="rounded-lg border border-zinc-200 px-3 py-2 text-right text-sm" name="amount" placeholder="Nominal" min={1} required />
           <input className="rounded-lg border border-zinc-200 px-3 py-2 text-sm" name="month" type="month" defaultValue={currentMonth} required />
           <button className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white sm:col-span-3" disabled={savingBudget}>

@@ -1,7 +1,11 @@
 "use client";
 
 import { Search, UsersRound, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useActionState } from "react";
+import Swal from "sweetalert2";
+import { setUserRole, setUserStatus } from "@/app/actions/admin";
+import { initialActionState } from "@/lib/action-state";
 
 export type AdminUser = {
   id: string;
@@ -10,10 +14,77 @@ export type AdminUser = {
   registeredAt: string;
   transactionCount: number;
   groupCount: number;
+  role: "USER" | "ADMIN";
+  isActive: boolean;
 };
 
 export function AdminUsers({ users }: { users: AdminUser[] }) {
   const [query, setQuery] = useState("");
+  const [statusState, statusAction, changingStatus] = useActionState(setUserStatus, initialActionState);
+  const [roleState, roleAction, changingRole] = useActionState(setUserRole, initialActionState);
+  const handledStatus = useRef<string | null>(null);
+  const handledRole = useRef<string | null>(null);
+
+  useEffect(() => {
+    const message = statusState.success ?? statusState.error;
+    if (!message || handledStatus.current === message) return;
+    handledStatus.current = message;
+    void Swal.fire({ title: statusState.success ? "Status diperbarui" : "Gagal", text: message, icon: statusState.success ? "success" : "error" });
+  }, [statusState]);
+
+  useEffect(() => {
+    const message = roleState.success ?? roleState.error;
+    if (!message || handledRole.current === message) return;
+    handledRole.current = message;
+    void Swal.fire({ title: roleState.success ? "Peran diperbarui" : "Gagal", text: message, icon: roleState.success ? "success" : "error" });
+  }, [roleState]);
+
+  async function confirmStatusChange(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (event.currentTarget.dataset.confirmed === "true") {
+      delete event.currentTarget.dataset.confirmed;
+      return;
+    }
+    const input = event.currentTarget.elements.namedItem("isActive") as HTMLInputElement;
+    const activate = input.value === "true";
+    const result = await Swal.fire({
+      title: activate ? "Aktifkan pengguna?" : "Nonaktifkan pengguna?",
+      text: activate
+        ? "Pengguna kembali dapat mengakses aplikasi."
+        : "Pengguna tidak akan dapat mengakses aplikasi.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: activate ? "Ya, aktifkan" : "Ya, nonaktifkan",
+      cancelButtonText: "Batal",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (result.isConfirmed) {
+      event.currentTarget.dataset.confirmed = "true";
+      event.currentTarget.requestSubmit();
+    }
+  }
+
+  async function confirmRoleChange(event: ChangeEvent<HTMLSelectElement>) {
+    const select = event.currentTarget;
+    const previousRole = select.form?.querySelector<HTMLInputElement>('input[name="currentRole"]')?.value;
+    const roleLabel = select.value === "ADMIN" ? "Admin" : "Pengguna";
+    const result = await Swal.fire({
+      title: "Ubah peran pengguna?",
+      text: `Peran pengguna akan diubah menjadi ${roleLabel}.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Ya, ubah",
+      cancelButtonText: "Batal",
+      reverseButtons: true,
+      focusCancel: true,
+    });
+    if (!result.isConfirmed) {
+      select.value = previousRole ?? "USER";
+      return;
+    }
+    select.form?.requestSubmit();
+  }
   const filteredUsers = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase("id-ID");
     if (!normalizedQuery) return users;
@@ -85,7 +156,8 @@ export function AdminUsers({ users }: { users: AdminUser[] }) {
                 <th className="px-6 py-3.5">Tanggal bergabung</th>
                 <th className="px-6 py-3.5 text-right">Transaksi</th>
                 <th className="px-6 py-3.5 text-right">Grup</th>
-                <th className="px-6 py-3.5 text-right">Aktivitas</th>
+                <th className="px-6 py-3.5">Peran</th>
+                <th className="px-6 py-3.5 text-right">Status</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100">
@@ -97,8 +169,6 @@ export function AdminUsers({ users }: { users: AdminUser[] }) {
                   .map((part) => part[0])
                   .join("")
                   .toUpperCase();
-                const activityCount = user.transactionCount + user.groupCount;
-
                 return (
                   <tr
                     className="transition-colors hover:bg-zinc-50/80"
@@ -128,10 +198,38 @@ export function AdminUsers({ users }: { users: AdminUser[] }) {
                     <td className="px-6 py-4 text-right tabular-nums text-zinc-700">
                       {user.groupCount}
                     </td>
+                    <td className="px-6 py-4">
+                      <form action={roleAction}>
+                        <input type="hidden" name="userId" value={user.id} />
+                        <input type="hidden" name="currentRole" value={user.role} />
+                        <select
+                          className="rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-700"
+                          defaultValue={user.role}
+                          disabled={changingRole}
+                          name="role"
+                          onChange={confirmRoleChange}
+                        >
+                          <option value="USER">Pengguna</option>
+                          <option value="ADMIN">Admin</option>
+                        </select>
+                      </form>
+                    </td>
                     <td className="px-6 py-4 text-right">
-                      <span className="inline-flex min-w-14 items-center justify-center rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-700">
-                        {activityCount === 0 ? "Baru" : `${activityCount} aktivitas`}
-                      </span>
+                      <form action={statusAction} className="inline" onSubmit={confirmStatusChange}>
+                        <input type="hidden" name="userId" value={user.id} />
+                        <input type="hidden" name="isActive" value={user.isActive ? "false" : "true"} />
+                        <button
+                          className={`rounded-full px-3 py-1.5 text-xs font-medium ${
+                            user.isActive
+                              ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              : "bg-rose-50 text-rose-700 hover:bg-rose-100"
+                          }`}
+                          disabled={changingStatus}
+                          type="submit"
+                        >
+                          {user.isActive ? "Aktif" : "Nonaktif"}
+                        </button>
+                      </form>
                     </td>
                   </tr>
                 );

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import type { ActionState } from "@/lib/action-state";
 import { prisma } from "@/lib/prisma";
+import { EXPENSE_CATEGORIES } from "@/lib/transaction-categories";
 
 const positiveAmount = z.coerce.number().positive().finite().max(9999999999.99);
 
@@ -17,6 +18,9 @@ export async function saveBudget(
   const monthValue = z.string().regex(/^\d{4}-\d{2}$/).safeParse(formData.get("month"));
   if (!category.success || !amount.success || !monthValue.success) {
     return { error: "Periksa kategori, nominal, dan bulan anggaran." };
+  }
+  if (!(EXPENSE_CATEGORIES as readonly string[]).includes(category.data)) {
+    return { error: "Pilih kategori pengeluaran yang tersedia." };
   }
 
   const user = await requireUser();

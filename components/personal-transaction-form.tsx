@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useActionState } from "react";
 import { Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -10,9 +10,11 @@ import { AmountInput } from "@/components/amount-input";
 import { ActionFeedback } from "@/components/action-feedback";
 import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { initialActionState } from "@/lib/action-state";
+import { categoriesByType } from "@/lib/transaction-categories";
 
 export function PersonalTransactionForm() {
   const router = useRouter();
+  const [transactionType, setTransactionType] = useState<"INCOME" | "EXPENSE">("EXPENSE");
   const handledMessage = useRef<string | null>(null);
   const confirmSave = useConfirmationSubmit({
     title: "Simpan transaksi?",
@@ -61,6 +63,10 @@ export function PersonalTransactionForm() {
           <select
             className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-zinc-900"
             name="type"
+            onChange={(event) =>
+              setTransactionType(event.target.value as "INCOME" | "EXPENSE")
+            }
+            value={transactionType}
           >
             <option value="EXPENSE">Pengeluaran</option>
             <option value="INCOME">Pemasukan</option>
@@ -78,13 +84,19 @@ export function PersonalTransactionForm() {
         </label>
         <label className="text-sm font-medium text-slate-600">
           Kategori
-          <input
+          <select
             className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-zinc-900"
-            maxLength={60}
+            key={transactionType}
             name="category"
-            placeholder="Makanan, transportasi..."
             required
-          />
+          >
+            <option value="">Pilih kategori</option>
+            {categoriesByType(transactionType).map((category) => (
+              <option key={category} value={category}>
+                {category}
+              </option>
+            ))}
+          </select>
         </label>
         <label className="text-sm font-medium text-slate-600">
           Tanggal

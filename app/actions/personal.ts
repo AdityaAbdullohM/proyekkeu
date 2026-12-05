@@ -5,6 +5,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import type { ActionState } from "@/lib/action-state";
 import { prisma } from "@/lib/prisma";
+import { categoriesByType } from "@/lib/transaction-categories";
 
 const amountSchema = z
   .coerce
@@ -23,13 +24,22 @@ const transactionSchema = z.object({
 });
 
 function readTransaction(formData: FormData) {
-  return transactionSchema.safeParse({
+  const parsed = transactionSchema.safeParse({
     amount: formData.get("amount"),
     type: formData.get("type"),
     category: formData.get("category"),
     description: formData.get("description") || undefined,
     date: formData.get("date") || new Date(),
   });
+  if (!parsed.success) return parsed;
+  const allowed = categoriesByType(parsed.data.type) as readonly string[];
+  if (!allowed.includes(parsed.data.category)) {
+    return {
+      success: false,
+      error: "Kategori tidak sesuai dengan jenis transaksi.",
+    } as const;
+  }
+  return parsed;
 }
 
 export async function createPersonalTransaction(

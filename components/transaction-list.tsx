@@ -14,6 +14,7 @@ import { ActionFeedback } from "@/components/action-feedback";
 import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { initialActionState } from "@/lib/action-state";
 import { dateLabel, rupiah } from "@/lib/format";
+import { categoriesByType } from "@/lib/transaction-categories";
 
 type Transaction = {
   id: string;
@@ -26,6 +27,9 @@ type Transaction = {
 
 function EditableTransaction({ transaction }: { transaction: Transaction }) {
   const [open, setOpen] = useState(false);
+  const [transactionType, setTransactionType] = useState<"INCOME" | "EXPENSE">(
+    transaction.type,
+  );
   const [state, action, pending] = useActionState(
     updatePersonalTransaction,
     initialActionState,
@@ -164,6 +168,9 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
                   defaultValue={transaction.type}
                   name="type"
+                  onChange={(event) =>
+                    setTransactionType(event.target.value as "INCOME" | "EXPENSE")
+                  }
                 >
                   <option value="EXPENSE">Pengeluaran</option>
                   <option value="INCOME">Pemasukan</option>
@@ -181,13 +188,33 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
               </label>
               <label className="text-xs font-semibold text-slate-500">
                 Kategori
-                <input
+                <select
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
-                  defaultValue={transaction.category}
-                  maxLength={60}
+                  key={`${transaction.id}-${transactionType}`}
+                  defaultValue={
+                    categoriesByType(transactionType).includes(
+                      transaction.category as never,
+                    )
+                      ? transaction.category
+                      : ""
+                  }
                   name="category"
                   required
-                />
+                >
+                  <option value="">Pilih kategori</option>
+                  {!categoriesByType(transactionType).includes(
+                    transaction.category as never,
+                  ) && transaction.category && (
+                    <option value={transaction.category}>
+                      {transaction.category} (lama)
+                    </option>
+                  )}
+                  {categoriesByType(transactionType).map((category) => (
+                    <option key={category} value={category}>
+                      {category}
+                    </option>
+                  ))}
+                </select>
               </label>
               <label className="text-xs font-semibold text-slate-500">
                 Tanggal
