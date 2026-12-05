@@ -1,7 +1,10 @@
 "use client";
 
+import { useEffect, useRef, type FormEvent } from "react";
 import { useActionState } from "react";
 import { Plus } from "lucide-react";
+import { useRouter } from "next/navigation";
+import Swal from "sweetalert2";
 import { createPersonalTransaction } from "@/app/actions/personal";
 import { AmountInput } from "@/components/amount-input";
 import { ActionFeedback } from "@/components/action-feedback";
@@ -9,6 +12,8 @@ import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { initialActionState } from "@/lib/action-state";
 
 export function PersonalTransactionForm() {
+  const router = useRouter();
+  const handledMessage = useRef<string | null>(null);
   const confirmSave = useConfirmationSubmit({
     title: "Simpan transaksi?",
     text: "Data transaksi ini akan ditambahkan ke catatan keuangan Anda.",
@@ -18,8 +23,38 @@ export function PersonalTransactionForm() {
     createPersonalTransaction,
     initialActionState,
   );
+
+  useEffect(() => {
+    const message = state.success ?? state.error;
+    if (!message || handledMessage.current === message) return;
+    handledMessage.current = message;
+
+    if (state.success) {
+      void Swal.fire({
+        title: "Transaksi berhasil",
+        text: state.success,
+        icon: "success",
+        confirmButtonText: "Oke",
+        confirmButtonColor: "#059669",
+      }).then(() => router.refresh());
+      return;
+    }
+
+    void Swal.fire({
+      title: "Transaksi gagal disimpan",
+      text: message,
+      icon: "error",
+      confirmButtonText: "Tutup",
+    });
+  }, [state, router]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    handledMessage.current = null;
+    await confirmSave(event);
+  }
+
   return (
-    <form action={action} className="space-y-4" onSubmit={confirmSave}>
+    <form action={action} className="space-y-4" onSubmit={handleSubmit}>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm font-medium text-slate-600">
           Jenis transaksi

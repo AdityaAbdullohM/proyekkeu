@@ -14,6 +14,7 @@ import { AccountBadge } from "@/components/account-badge";
 import { ExpenseChart } from "@/components/expense-chart";
 import { GroupForms } from "@/components/group-forms";
 import { PersonalTransactionForm } from "@/components/personal-transaction-form";
+import { PlanningTools } from "@/components/planning-tools";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TransactionList } from "@/components/transaction-list";
 import { isAdminEmail } from "@/lib/admin";
@@ -38,6 +39,8 @@ export default async function DashboardPage() {
     monthlyTransactions,
     transactionCount,
     memberships,
+    budgets,
+    savingGoals,
   ] =
     await Promise.all([
       prisma.user.findUnique({
@@ -80,6 +83,15 @@ export default async function DashboardPage() {
         },
         orderBy: { group: { createdAt: "desc" } },
       }),
+      prisma.budget.findMany({
+        where: { userId: authUser.id, month: monthStart },
+        orderBy: { category: "asc" },
+      }),
+      prisma.savingGoal.findMany({
+        where: { userId: authUser.id },
+        orderBy: { createdAt: "desc" },
+        take: 10,
+      }),
     ]);
 
   const totalIncome = income._sum.amount?.toNumber() ?? 0;
@@ -102,6 +114,11 @@ export default async function DashboardPage() {
   const chartData = [...monthlyByCategory]
     .map(([category, amount]) => ({ category, amount }))
     .sort((left, right) => right.amount - left.amount);
+  const budgetDisplay = budgets.map((budget) => ({
+    category: budget.category,
+    amount: budget.amount.toNumber(),
+    spent: monthlyByCategory.get(budget.category) ?? 0,
+  }));
   const displayName =
     profile?.name ??
     authUser.user_metadata?.full_name ??
@@ -294,6 +311,19 @@ export default async function DashboardPage() {
             </div>
           </div>
         </article>
+      </section>
+
+      <section className="mb-6">
+        <PlanningTools
+          budgets={budgetDisplay}
+          goals={savingGoals.map((goal) => ({
+            id: goal.id,
+            name: goal.name,
+            targetAmount: goal.targetAmount.toNumber(),
+            savedAmount: goal.savedAmount.toNumber(),
+            deadline: goal.deadline?.toISOString() ?? null,
+          }))}
+        />
       </section>
 
       <section className="grid gap-5 lg:grid-cols-12">

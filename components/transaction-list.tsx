@@ -238,11 +238,26 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
 export function TransactionList({ transactions }: { transactions: Transaction[] }) {
   const [showAll, setShowAll] = useState(false);
   const [category, setCategory] = useState("ALL");
+  const [type, setType] = useState<"ALL" | "INCOME" | "EXPENSE">("ALL");
+  const [search, setSearch] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
   const categories = [...new Set(transactions.map(({ category }) => category))].sort();
-  const filtered =
-    category === "ALL"
-      ? transactions
-      : transactions.filter((transaction) => transaction.category === category);
+  const filtered = transactions.filter((transaction) => {
+    const query = search.toLowerCase();
+    const matchesSearch =
+      !query ||
+      transaction.category.toLowerCase().includes(query) ||
+      (transaction.description ?? "").toLowerCase().includes(query);
+    const transactionDate = new Date(transaction.date).toISOString().slice(0, 10);
+    return (
+      (category === "ALL" || transaction.category === category) &&
+      (type === "ALL" || transaction.type === type) &&
+      matchesSearch &&
+      (!startDate || transactionDate >= startDate) &&
+      (!endDate || transactionDate <= endDate)
+    );
+  });
   const visible = showAll ? filtered : filtered.slice(0, 6);
 
   if (!transactions.length) {
@@ -255,28 +270,52 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3 border-b border-zinc-100 py-3">
-        <p className="text-xs text-zinc-500">
-          {filtered.length} transaksi{category !== "ALL" ? ` · ${category}` : ""}
-        </p>
-        <label className="flex items-center gap-2 text-xs text-zinc-500">
-          Kategori
+      <div className="grid gap-2 border-b border-zinc-100 py-3 sm:grid-cols-2">
+        <input
+          className="rounded-md border border-zinc-200 px-3 py-2 text-xs text-zinc-800"
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder="Cari kategori atau catatan"
+          value={search}
+        />
+        <div className="grid grid-cols-2 gap-2">
           <select
-            className="max-w-40 rounded-md border border-zinc-200 bg-white px-2 py-1.5 text-xs text-zinc-800"
-            onChange={(event) => {
-              setCategory(event.target.value);
-              setShowAll(false);
-            }}
+            className="rounded-md border border-zinc-200 bg-white px-2 py-2 text-xs text-zinc-800"
+            onChange={(event) => setType(event.target.value as "ALL" | "INCOME" | "EXPENSE")}
+            value={type}
+          >
+            <option value="ALL">Semua jenis</option>
+            <option value="INCOME">Pemasukan</option>
+            <option value="EXPENSE">Pengeluaran</option>
+          </select>
+          <select
+            className="rounded-md border border-zinc-200 bg-white px-2 py-2 text-xs text-zinc-800"
+            onChange={(event) => setCategory(event.target.value)}
             value={category}
           >
-            <option value="ALL">Semua</option>
-            {categories.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
+            <option value="ALL">Semua kategori</option>
+            {categories.map((item) => <option key={item} value={item}>{item}</option>)}
           </select>
-        </label>
+        </div>
+        <input
+          aria-label="Tanggal mulai"
+          className="rounded-md border border-zinc-200 px-2 py-2 text-xs text-zinc-800"
+          onChange={(event) => setStartDate(event.target.value)}
+          type="date"
+          value={startDate}
+        />
+        <input
+          aria-label="Tanggal selesai"
+          className="rounded-md border border-zinc-200 px-2 py-2 text-xs text-zinc-800"
+          onChange={(event) => setEndDate(event.target.value)}
+          type="date"
+          value={endDate}
+        />
+        <div className="sm:col-span-2 flex items-center justify-between">
+          <p className="text-xs text-zinc-500">{filtered.length} transaksi ditemukan</p>
+          <a className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white" href="/api/transactions/export">
+            Ekspor CSV
+          </a>
+        </div>
       </div>
       <ul className="divide-y divide-slate-100">
         {visible.length ? (
