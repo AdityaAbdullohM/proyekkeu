@@ -12,7 +12,11 @@ import {
 } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
 import { ExpenseChart } from "@/components/expense-chart";
-import { FinancialAmount, FinancialPrivacy } from "@/components/financial-privacy";
+import {
+  FinancialAmount,
+  FinancialPrivacy,
+  FinancialPrivacyToggle,
+} from "@/components/financial-privacy";
 import { GroupForms } from "@/components/group-forms";
 import { PersonalTransactionForm } from "@/components/personal-transaction-form";
 import { PlanningTools } from "@/components/planning-tools";
@@ -219,6 +223,9 @@ export default async function DashboardPage({
       <section className="motion-in motion-delay-1 relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-500 px-6 py-7 text-white shadow-lg shadow-emerald-900/10 sm:px-9 sm:py-9">
         <div className="pointer-events-none absolute -right-10 -top-24 h-72 w-72 rounded-full border-[36px] border-white/10" />
         <div className="pointer-events-none absolute -bottom-36 right-1/4 h-64 w-64 rounded-full bg-teal-300/10 blur-2xl" />
+        <div className="absolute right-5 top-5 z-10 sm:right-6 sm:top-6">
+          <FinancialPrivacyToggle />
+        </div>
         <div className="relative flex flex-col justify-between gap-7 sm:flex-row sm:items-end">
           <div>
             <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-emerald-50 backdrop-blur">

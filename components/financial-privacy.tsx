@@ -2,8 +2,9 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-const PrivacyContext = createContext(false);
+const PrivacyContext = createContext({ hidden: false, toggle: () => {} });
 
 export function FinancialPrivacy({ children }: { children: React.ReactNode }) {
   const [hidden, setHidden] = useState(false);
@@ -14,29 +15,38 @@ export function FinancialPrivacy({ children }: { children: React.ReactNode }) {
 
   function toggle() {
     setHidden((current) => {
-      localStorage.setItem("ruangsado.hide-financial-amounts", String(!current));
-      return !current;
+      const next = !current;
+      localStorage.setItem("ruangsado.hide-financial-amounts", String(next));
+      return next;
     });
   }
 
   return (
-    <PrivacyContext.Provider value={hidden}>
+    <PrivacyContext.Provider value={{ hidden, toggle }}>
       {children}
-      <button
-        type="button"
-        onClick={toggle}
-        aria-label={hidden ? "Tampilkan nominal keuangan" : "Samarkan nominal keuangan"}
-        title={hidden ? "Tampilkan nominal keuangan" : "Samarkan nominal keuangan"}
-        className="fixed bottom-4 right-4 z-50 flex items-center gap-2 rounded-full bg-zinc-900 px-3 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-zinc-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 sm:bottom-5 sm:right-5 sm:px-4"
-      >
-        {hidden ? <Eye size={17} /> : <EyeOff size={17} />}
-        <span className="hidden sm:inline">{hidden ? "Tampilkan nominal" : "Samarkan nominal"}</span>
-      </button>
     </PrivacyContext.Provider>
   );
 }
 
+export function FinancialPrivacyToggle() {
+  const { hidden, toggle } = useContext(PrivacyContext);
+
+  return (
+    <Button
+      variant="outline"
+      type="button"
+      onClick={toggle}
+      aria-label={hidden ? "Tampilkan nominal keuangan" : "Samarkan nominal keuangan"}
+      title={hidden ? "Tampilkan nominal keuangan" : "Samarkan nominal keuangan"}
+      className="h-auto rounded-full border-white/30 bg-white/10 px-3 py-2 text-white shadow-sm backdrop-blur hover:bg-white/20 hover:text-white focus-visible:ring-white focus-visible:ring-offset-emerald-700"
+    >
+      {hidden ? <Eye size={17} /> : <EyeOff size={17} />}
+      <span className="hidden sm:inline">{hidden ? "Tampilkan nominal" : "Samarkan nominal"}</span>
+    </Button>
+  );
+}
+
 export function FinancialAmount({ value }: { value: string }) {
-  const hidden = useContext(PrivacyContext);
+  const { hidden } = useContext(PrivacyContext);
   return <>{hidden ? "••••••" : value}</>;
 }

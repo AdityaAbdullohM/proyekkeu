@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Check, WalletCards } from "lucide-react";
 import { LoginButton } from "@/components/login-button";
+import { Button } from "@/components/ui/button";
 
 export default async function LoginPage({
   searchParams,
@@ -79,9 +80,9 @@ export default async function LoginPage({
               Masuk dengan Google untuk mengelola transaksi pribadi dan grup
               patungan.
             </p>
-
+            
             <div className="mt-8">
-              <LoginButton />
+              <LoginButton  />
             </div>
 
             {error && (
