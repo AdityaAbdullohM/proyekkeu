@@ -7,6 +7,7 @@ import { addGroupExpense } from "@/app/actions/group";
 import { AmountInput } from "@/components/amount-input";
 import { ActionFeedback } from "@/components/action-feedback";
 import { useConfirmationSubmit } from "@/components/confirmation-submit";
+import { Modal } from "@/components/modal";
 import { initialActionState } from "@/lib/action-state";
 import { formatIDR } from "@/lib/format";
 
@@ -61,21 +62,10 @@ export function AddGroupExpense({
         <Plus size={16} /> Tambah pengeluaran
       </button>
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/30 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setOpen(false);
-          }}
-        >
-          <section
-            aria-labelledby="expense-modal-title"
-            aria-modal="true"
-            className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl"
-            role="dialog"
-          >
+        <Modal title="Pengeluaran patungan" onClose={() => setOpen(false)}>
             <div className="mb-5 flex items-start justify-between">
               <div>
-                <h2 className="text-xl font-bold" id="expense-modal-title">
+                <h2 className="text-xl font-bold">
                   Pengeluaran patungan
                 </h2>
                 <p className="mt-1 text-sm text-slate-400">
@@ -219,8 +209,7 @@ export function AddGroupExpense({
               </button>
               <ActionFeedback state={state} />
             </form>
-          </section>
-        </div>
+        </Modal>
       )}
     </>
   );

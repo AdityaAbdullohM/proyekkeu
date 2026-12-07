@@ -45,3 +45,38 @@ button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
 }
+
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-panel-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal-overlay { animation: modal-fade-in 180ms ease-out both; }
+.modal-panel { animation: modal-panel-in 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+.motion-card {
+  transition: transform 220ms ease, box-shadow 220ms ease;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .motion-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgb(24 24 27 / 0.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

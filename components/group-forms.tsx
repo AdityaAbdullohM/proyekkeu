@@ -6,6 +6,8 @@ import { ArrowRight, Plus, X } from "lucide-react";
 import { createGroup, joinGroupByCode } from "@/app/actions/group";
 import { ActionFeedback } from "@/components/action-feedback";
 import { useConfirmationSubmit } from "@/components/confirmation-submit";
+import { Modal } from "@/components/modal";
+import { Button } from "@/components/ui/button";
 import { initialActionState } from "@/lib/action-state";
 
 type ModalMode = "create" | "join" | null;
@@ -34,37 +36,27 @@ export function GroupForms() {
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <button
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-amber-900/10 transition hover:from-amber-600 hover:to-orange-600"
+        <Button
+          className="h-auto rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2.5 font-semibold text-white shadow-sm shadow-amber-900/10 hover:from-amber-600 hover:to-orange-600"
           onClick={() => setMode("create")}
           type="button"
         >
           <Plus size={15} /> Buat grup
-        </button>
-        <button
-          className="inline-flex items-center gap-2 rounded-xl border border-amber-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-50"
+        </Button>
+        <Button
+          variant="outline"
+          className="h-auto rounded-xl border-amber-200 px-3.5 py-2.5 font-semibold text-amber-800 hover:bg-amber-50"
           onClick={() => setMode("join")}
           type="button"
         >
           <ArrowRight size={15} /> Gabung dengan kode
-        </button>
+        </Button>
       </div>
       {mode && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/30 p-4"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setMode(null);
-          }}
-        >
-          <section
-            aria-labelledby="group-modal-title"
-            aria-modal="true"
-            className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl"
-            role="dialog"
-          >
+        <Modal title={mode === "create" ? "Buat grup patungan" : "Gabung ke grup"} onClose={() => setMode(null)} size="sm">
             <div className="mb-5 flex items-start justify-between">
               <div>
-                <h2 className="text-lg font-semibold" id="group-modal-title">
+                <h2 className="text-lg font-semibold">
                   {mode === "create" ? "Buat grup patungan" : "Gabung ke grup"}
                 </h2>
                 <p className="mt-1 text-sm text-zinc-500">
@@ -137,8 +129,7 @@ export function GroupForms() {
                 <ActionFeedback state={joinState} />
               </form>
             )}
-          </section>
-        </div>
+        </Modal>
       )}
     </>
   );

@@ -94,12 +94,12 @@ export default async function AdminPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-7xl px-5 pb-16 pt-6 sm:px-8">
-      <header className="mb-10 flex items-center justify-between border-b border-zinc-200 pb-5">
+      <header className="motion-in mb-10 flex items-center justify-between border-b border-zinc-200 pb-5">
         <Link
-          className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 transition hover:text-zinc-950"
+          className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 hover:text-blue-800"
           href="/dashboard"
         >
-          <ArrowLeft size={16} /> Kembali ke dashboard
+          <ArrowLeft size={16} /> Kembali
         </Link>
         <div className="flex items-center gap-3">
           <span className="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 sm:inline-flex">
@@ -115,7 +115,7 @@ export default async function AdminPage() {
       </header>
 
       <section>
-        <div className="mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div className="motion-in motion-delay-1 mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
               RuangSaldo · Administrasi
@@ -138,8 +138,8 @@ export default async function AdminPage() {
           </p>
         </div>
 
-        <div className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
+        <div className="motion-in motion-delay-2 mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="motion-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-zinc-500">Total pengguna</p>
               <span className="rounded-xl bg-emerald-50 p-2.5 text-emerald-700">
@@ -152,7 +152,7 @@ export default async function AdminPage() {
             <p className="mt-1 text-xs text-zinc-500">Akun terdaftar</p>
           </article>
 
-          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
+          <article className="motion-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-zinc-500">Pengguna baru</p>
               <span className="rounded-xl bg-sky-50 p-2.5 text-sky-700">
@@ -165,7 +165,7 @@ export default async function AdminPage() {
             <p className="mt-1 text-xs text-zinc-500">Bergabung bulan ini</p>
           </article>
 
-          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
+          <article className="motion-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-zinc-500">
                 Total transaksi
@@ -182,7 +182,7 @@ export default async function AdminPage() {
             </p>
           </article>
 
-          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
+          <article className="motion-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-card">
             <div className="flex items-center justify-between">
               <p className="text-sm font-medium text-zinc-500">
                 Keanggotaan grup
@@ -200,10 +200,10 @@ export default async function AdminPage() {
           </article>
         </div>
 
-        <AdminUsers users={adminUsers} />
+        <div className="motion-in motion-delay-3"><AdminUsers users={adminUsers} /></div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-2">
-          <section className="rounded-2xl border border-zinc-200 bg-white shadow-card">
+        <div className="motion-in motion-delay-4 mt-8 grid gap-6 lg:grid-cols-2">
+          <section className="motion-card rounded-2xl border border-zinc-200 bg-white shadow-card">
             <div className="border-b border-zinc-100 px-6 py-5">
               <h2 className="font-semibold text-zinc-950">Grup terbaru</h2>
               <p className="mt-1 text-sm text-zinc-500">{groups.length} grup ditampilkan</p>
@@ -228,7 +228,7 @@ export default async function AdminPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-zinc-200 bg-white shadow-card">
+          <section className="motion-card rounded-2xl border border-zinc-200 bg-white shadow-card">
             <div className="border-b border-zinc-100 px-6 py-5">
               <h2 className="font-semibold text-zinc-950">Audit aktivitas admin</h2>
               <p className="mt-1 text-sm text-zinc-500">

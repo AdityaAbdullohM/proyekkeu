@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
 import { ExpenseChart } from "@/components/expense-chart";
+import { FinancialAmount, FinancialPrivacy } from "@/components/financial-privacy";
 import { GroupForms } from "@/components/group-forms";
 import { PersonalTransactionForm } from "@/components/personal-transaction-form";
 import { PlanningTools } from "@/components/planning-tools";
@@ -22,12 +23,56 @@ import { requireUser } from "@/lib/auth";
 import { formatIDR } from "@/lib/format";
 import { getProfileAvatarUrls } from "@/lib/profile";
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@prisma/client";
+import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/transaction-categories";
 
 export const dynamic = "force-dynamic";
 
-export default async function DashboardPage() {
+type DashboardSearchParams = {
+  q?: string;
+  type?: string;
+  category?: string;
+  from?: string;
+  to?: string;
+  page?: string;
+};
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<DashboardSearchParams>;
+}) {
+  const params = await searchParams;
+  const query = (params.q ?? "").trim().slice(0, 100);
+  const type = params.type === "INCOME" || params.type === "EXPENSE" ? params.type : "ALL";
+  const allCategories = [...new Set([...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES])];
+  const category = allCategories.includes(params.category as never) ? params.category! : "ALL";
+  const validDate = (value?: string) => {
+    if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return "";
+    const parsed = new Date(`${value}T00:00:00.000Z`);
+    return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value ? "" : value;
+  };
+  const from = validDate(params.from);
+  const to = validDate(params.to);
+  const pageSize = 25;
+  const requestedPage = Number.parseInt(params.page ?? "1", 10);
+  const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const authUser = await requireUser();
-  const isAdmin = isAdminEmail(authUser.email);
+  const endDate = to ? new Date(`${to}T00:00:00.000Z`) : null;
+  if (endDate) endDate.setUTCDate(endDate.getUTCDate() + 1);
+  const transactionWhere: Prisma.PersonalTransactionWhereInput = {
+    userId: authUser.id,
+    ...(type !== "ALL" ? { type } : {}),
+    ...(category !== "ALL" ? { category } : {}),
+    ...(query ? { OR: [
+      { category: { contains: query, mode: "insensitive" } },
+      { description: { contains: query, mode: "insensitive" } },
+    ] } : {}),
+    ...(from || to ? { date: {
+      ...(from ? { gte: new Date(`${from}T00:00:00.000Z`) } : {}),
+      ...(endDate ? { lt: endDate } : {}),
+    } } : {}),
+  };
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
@@ -38,6 +83,7 @@ export default async function DashboardPage() {
     transactions,
     monthlyTransactions,
     transactionCount,
+    filteredTransactionCount,
     memberships,
     budgets,
     savingGoals,
@@ -45,7 +91,7 @@ export default async function DashboardPage() {
     await Promise.all([
       prisma.user.findUnique({
         where: { id: authUser.id },
-        select: { name: true, avatarUrl: true },
+        select: { name: true, avatarUrl: true, role: true },
       }),
       prisma.personalTransaction.aggregate({
         where: { userId: authUser.id, type: "INCOME" },
@@ -56,9 +102,10 @@ export default async function DashboardPage() {
         _sum: { amount: true },
       }),
       prisma.personalTransaction.findMany({
-        where: { userId: authUser.id },
+        where: transactionWhere,
         orderBy: { date: "desc" },
-        take: 100,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
       }),
       prisma.personalTransaction.findMany({
         where: {
@@ -68,6 +115,7 @@ export default async function DashboardPage() {
         select: { amount: true, category: true, type: true },
       }),
       prisma.personalTransaction.count({ where: { userId: authUser.id } }),
+      prisma.personalTransaction.count({ where: transactionWhere }),
       prisma.groupMember.findMany({
         where: { userId: authUser.id },
         include: {
@@ -93,6 +141,8 @@ export default async function DashboardPage() {
         take: 10,
       }),
     ]);
+
+  const isAdmin = isAdminEmail(authUser.email) || profile?.role === "ADMIN";
 
   const totalIncome = income._sum.amount?.toNumber() ?? 0;
   const totalExpenses = expenses._sum.amount?.toNumber() ?? 0;
@@ -132,9 +182,10 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <main className="mx-auto min-h-screen max-w-7xl px-5 pb-16 pt-6 sm:px-8">
-      <header className="mb-8 flex items-center justify-between rounded-2xl border border-zinc-200/80 bg-white/80 px-4 py-3 shadow-card sm:px-5">
-        <Link className="flex items-center gap-2.5" href="/dashboard">
+    <FinancialPrivacy>
+    <main className="mx-auto min-h-screen max-w-7xl px-4 pb-24 pt-4 sm:px-8 sm:pb-16 sm:pt-6">
+      <header className="motion-in mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white/80 px-3 py-3 shadow-card sm:mb-8 sm:px-5">
+        <Link className="flex min-w-0 items-center gap-2 sm:gap-2.5" href="/dashboard">
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-md shadow-emerald-900/15">
             <Wallet size={18} />
           </span>
@@ -142,12 +193,12 @@ export default async function DashboardPage() {
             <span className="block text-sm font-bold tracking-tight text-zinc-900">
               RuangSaldo
             </span>
-            <span className="block text-[11px] text-zinc-500">
+            <span className="hidden text-[11px] text-zinc-500 sm:block">
               Kelola uang lebih tenang
             </span>
           </span>
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">
           {isAdmin && (
             <Link
               className="rounded-lg px-2 py-2 text-sm font-medium text-zinc-600 transition hover:bg-emerald-50 hover:text-emerald-800"
@@ -165,7 +216,7 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      <section className="relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-500 px-6 py-7 text-white shadow-lg shadow-emerald-900/10 sm:px-9 sm:py-9">
+      <section className="motion-in motion-delay-1 relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-500 px-6 py-7 text-white shadow-lg shadow-emerald-900/10 sm:px-9 sm:py-9">
         <div className="pointer-events-none absolute -right-10 -top-24 h-72 w-72 rounded-full border-[36px] border-white/10" />
         <div className="pointer-events-none absolute -bottom-36 right-1/4 h-64 w-64 rounded-full bg-teal-300/10 blur-2xl" />
         <div className="relative flex flex-col justify-between gap-7 sm:flex-row sm:items-end">
@@ -191,8 +242,8 @@ export default async function DashboardPage() {
         </div>
       </section>
 
-      <section className="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 p-5 text-white shadow-lg shadow-indigo-900/10 xl:col-span-2">
+      <section className="motion-in motion-delay-2 mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <article className="motion-card relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 p-5 text-white shadow-lg shadow-indigo-900/10 xl:col-span-2">
           <div className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-white/10" />
           <div className="relative flex items-start justify-between gap-3">
             <div>
@@ -200,7 +251,7 @@ export default async function DashboardPage() {
                 Saldo tercatat
               </p>
               <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
-                {formatIDR(totalIncome - totalExpenses)}
+                <FinancialAmount value={formatIDR(totalIncome - totalExpenses)} />
               </p>
               <p className="mt-2 text-xs text-indigo-100">
                 Akumulasi seluruh pemasukan dikurangi pengeluaran
@@ -212,7 +263,7 @@ export default async function DashboardPage() {
           </div>
         </article>
 
-        <article className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/80 p-5 shadow-card">
+        <article className="motion-card rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/80 p-5 shadow-card">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-zinc-600">Pemasukan bulan ini</p>
             <span className="rounded-xl bg-emerald-100 p-2.5 text-emerald-700">
@@ -220,12 +271,12 @@ export default async function DashboardPage() {
             </span>
           </div>
           <p className="mt-5 text-2xl font-semibold tracking-tight tabular-nums text-emerald-700">
-            {formatIDR(monthIncome)}
+            <FinancialAmount value={formatIDR(monthIncome)} />
           </p>
           <p className="mt-1 text-xs text-zinc-500">Dana masuk bulan berjalan</p>
         </article>
 
-        <article className="rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50/80 p-5 shadow-card">
+        <article className="motion-card rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50/80 p-5 shadow-card">
           <div className="flex items-center justify-between">
             <p className="text-sm font-medium text-zinc-600">
               Pengeluaran bulan ini
@@ -235,7 +286,7 @@ export default async function DashboardPage() {
             </span>
           </div>
           <p className="mt-5 text-2xl font-semibold tracking-tight tabular-nums text-rose-700">
-            {formatIDR(monthExpenses)}
+            <FinancialAmount value={formatIDR(monthExpenses)} />
           </p>
           <p className="mt-1 text-xs text-zinc-500">
             Dana keluar bulan berjalan
@@ -243,8 +294,8 @@ export default async function DashboardPage() {
         </article>
       </section>
 
-      <section className="mb-6 grid gap-5 lg:grid-cols-12">
-        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
+      <section className="motion-in motion-delay-3 mb-6 grid gap-5 lg:grid-cols-12">
+        <article className="motion-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
           <div className="mb-3 flex items-start justify-between gap-4">
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
@@ -262,7 +313,7 @@ export default async function DashboardPage() {
           <ExpenseChart data={chartData} />
         </article>
 
-        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-5">
+        <article className="motion-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-5">
           <div className="mb-4 flex items-start justify-between gap-4">
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
@@ -306,14 +357,14 @@ export default async function DashboardPage() {
                     : "text-rose-700"
                 }`}
               >
-                {formatIDR(monthIncome - monthExpenses)}
+                <FinancialAmount value={formatIDR(monthIncome - monthExpenses)} />
               </span>
             </div>
           </div>
         </article>
       </section>
 
-      <section className="mb-6">
+      <section className="motion-in motion-delay-4 mb-6">
         <PlanningTools
           budgets={budgetDisplay}
           goals={savingGoals.map((goal) => ({
@@ -326,7 +377,7 @@ export default async function DashboardPage() {
         />
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-12">
+      <section className="motion-in motion-delay-4 grid gap-5 lg:grid-cols-12">
         <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
           <div className="mb-2 flex items-start justify-between gap-4">
             <div>
@@ -334,8 +385,10 @@ export default async function DashboardPage() {
                 Transaksi terbaru
               </h2>
               <p className="mt-1 text-sm text-zinc-500">
-                {transactionCount > transactions.length
-                  ? `Menampilkan ${transactions.length} dari ${transactionCount} transaksi.`
+                {filteredTransactionCount > transactions.length
+                  ? `Menampilkan ${transactions.length} dari ${filteredTransactionCount} hasil filter.`
+                  : filteredTransactionCount !== transactionCount
+                    ? `${filteredTransactionCount} hasil filter dari ${transactionCount} transaksi.`
                   : "Pantau dan kelola catatan transaksi pribadimu."}
               </p>
             </div>
@@ -344,6 +397,11 @@ export default async function DashboardPage() {
             </span>
           </div>
           <TransactionList
+            categories={allCategories}
+            filters={{ q: query, type, category, from, to }}
+            page={page}
+            pageSize={pageSize}
+            total={filteredTransactionCount}
             transactions={transactions.map((transaction) => ({
               id: transaction.id,
               amount: transaction.amount.toNumber(),
@@ -436,5 +494,6 @@ export default async function DashboardPage() {
         </aside>
       </section>
     </main>
+    </FinancialPrivacy>
   );
 }

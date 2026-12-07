@@ -12,6 +12,7 @@ import {
 import { AmountInput } from "@/components/amount-input";
 import { ActionFeedback } from "@/components/action-feedback";
 import { useConfirmationSubmit } from "@/components/confirmation-submit";
+import { Modal } from "@/components/modal";
 import { initialActionState } from "@/lib/action-state";
 import { dateLabel, rupiah } from "@/lib/format";
 import { categoriesByType } from "@/lib/transaction-categories";
@@ -77,7 +78,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
 
   return (
     <li className="py-4">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <span
             className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
@@ -95,9 +96,9 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex min-w-0 items-center justify-between gap-1 sm:shrink-0 sm:justify-start sm:gap-2">
           <span
-            className={`text-sm font-semibold ${
+            className={`shrink-0 whitespace-nowrap text-xs font-semibold sm:text-sm ${
               transaction.type === "INCOME" ? "text-emerald-600" : "text-rose-600"
             }`}
           >
@@ -126,23 +127,11 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
         </div>
       </div>
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/40 p-4 backdrop-blur-sm"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setOpen(false);
-          }}
-        >
-          <section
-            aria-labelledby={`edit-transaction-${transaction.id}`}
-            aria-modal="true"
-            className="w-full max-w-lg rounded-2xl border border-zinc-200 bg-white p-5 shadow-2xl sm:p-6"
-            role="dialog"
-          >
+        <Modal title="Edit transaksi" onClose={() => setOpen(false)}>
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <h2
                   className="text-lg font-semibold text-zinc-900"
-                  id={`edit-transaction-${transaction.id}`}
                 >
                   Edit transaksi
                 </h2>
@@ -255,39 +244,28 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
                 <ActionFeedback state={state} />
               </div>
             </form>
-          </section>
-        </div>
+        </Modal>
       )}
     </li>
   );
 }
 
-export function TransactionList({ transactions }: { transactions: Transaction[] }) {
-  const [showAll, setShowAll] = useState(false);
-  const [category, setCategory] = useState("ALL");
-  const [type, setType] = useState<"ALL" | "INCOME" | "EXPENSE">("ALL");
-  const [search, setSearch] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const categories = [...new Set(transactions.map(({ category }) => category))].sort();
-  const filtered = transactions.filter((transaction) => {
-    const query = search.toLowerCase();
-    const matchesSearch =
-      !query ||
-      transaction.category.toLowerCase().includes(query) ||
-      (transaction.description ?? "").toLowerCase().includes(query);
-    const transactionDate = new Date(transaction.date).toISOString().slice(0, 10);
-    return (
-      (category === "ALL" || transaction.category === category) &&
-      (type === "ALL" || transaction.type === type) &&
-      matchesSearch &&
-      (!startDate || transactionDate >= startDate) &&
-      (!endDate || transactionDate <= endDate)
-    );
-  });
-  const visible = showAll ? filtered : filtered.slice(0, 6);
-
-  if (!transactions.length) {
+export function TransactionList({
+  transactions,
+  categories,
+  filters,
+  page,
+  pageSize,
+  total,
+}: {
+  transactions: Transaction[];
+  categories: string[];
+  filters: { q: string; type: string; category: string; from: string; to: string };
+  page: number;
+  pageSize: number;
+  total: number;
+}) {
+  if (total === 0 && !filters.q && filters.type === "ALL" && filters.category === "ALL" && !filters.from && !filters.to) {
     return (
       <p className="py-10 text-center text-sm text-slate-400">
         Belum ada transaksi. Tambahkan transaksi pertamamu.
@@ -297,27 +275,27 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
 
   return (
     <>
-      <div className="grid gap-2 border-b border-zinc-100 py-3 sm:grid-cols-2">
+      <form action="/dashboard" className="grid gap-2 border-b border-zinc-100 py-3 sm:grid-cols-2">
         <input
+          name="q"
           className="rounded-md border border-zinc-200 px-3 py-2 text-xs text-zinc-800"
-          onChange={(event) => setSearch(event.target.value)}
           placeholder="Cari kategori atau catatan"
-          value={search}
+          defaultValue={filters.q}
         />
         <div className="grid grid-cols-2 gap-2">
           <select
+            name="type"
             className="rounded-md border border-zinc-200 bg-white px-2 py-2 text-xs text-zinc-800"
-            onChange={(event) => setType(event.target.value as "ALL" | "INCOME" | "EXPENSE")}
-            value={type}
+            defaultValue={filters.type}
           >
             <option value="ALL">Semua jenis</option>
             <option value="INCOME">Pemasukan</option>
             <option value="EXPENSE">Pengeluaran</option>
           </select>
           <select
+            name="category"
             className="rounded-md border border-zinc-200 bg-white px-2 py-2 text-xs text-zinc-800"
-            onChange={(event) => setCategory(event.target.value)}
-            value={category}
+            defaultValue={filters.category}
           >
             <option value="ALL">Semua kategori</option>
             {categories.map((item) => <option key={item} value={item}>{item}</option>)}
@@ -325,46 +303,57 @@ export function TransactionList({ transactions }: { transactions: Transaction[] 
         </div>
         <input
           aria-label="Tanggal mulai"
+          name="from"
           className="rounded-md border border-zinc-200 px-2 py-2 text-xs text-zinc-800"
-          onChange={(event) => setStartDate(event.target.value)}
           type="date"
-          value={startDate}
+          defaultValue={filters.from}
         />
         <input
           aria-label="Tanggal selesai"
+          name="to"
           className="rounded-md border border-zinc-200 px-2 py-2 text-xs text-zinc-800"
-          onChange={(event) => setEndDate(event.target.value)}
           type="date"
-          value={endDate}
+          defaultValue={filters.to}
         />
-        <div className="sm:col-span-2 flex items-center justify-between">
-          <p className="text-xs text-zinc-500">{filtered.length} transaksi ditemukan</p>
-          <a className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white" href="/api/transactions/export">
-            Ekspor CSV
-          </a>
+        <div className="flex items-center gap-2 sm:col-span-2">
+          <button className="rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white" type="submit">Terapkan filter</button>
+          <a className="rounded-md px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100" href="/dashboard">Reset</a>
+          <span className="ml-auto text-xs text-zinc-500">{total.toLocaleString("id-ID")} transaksi ditemukan</span>
         </div>
-      </div>
+        <div className="flex items-center justify-between sm:col-span-2">
+          <a className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white" href="/api/transactions/export">Ekspor CSV</a>
+          <p className="text-xs text-zinc-500">Ekspor mencakup seluruh transaksi.</p>
+        </div>
+      </form>
       <ul className="divide-y divide-slate-100">
-        {visible.length ? (
-          visible.map((transaction) => (
+        {transactions.length ? (
+          transactions.map((transaction) => (
             <EditableTransaction key={transaction.id} transaction={transaction} />
           ))
         ) : (
           <li className="py-8 text-center text-sm text-zinc-500">
-            Tidak ada transaksi pada kategori ini.
+            Tidak ada transaksi yang cocok dengan filter.
           </li>
         )}
       </ul>
-      {filtered.length > 6 && (
-        <button
-          className="mt-1 flex w-full items-center justify-center gap-1 border-t border-slate-100 py-3 text-sm font-semibold text-forest"
-          onClick={() => setShowAll(!showAll)}
-          type="button"
-        >
-          {showAll ? "Tampilkan lebih sedikit" : "Lihat semua transaksi"}
-          {showAll ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-        </button>
+      {total > pageSize && (
+        <nav aria-label="Halaman transaksi" className="mt-1 flex items-center justify-between border-t border-slate-100 py-3 text-sm">
+          {page > 1 ? <a className="inline-flex items-center gap-1 font-semibold text-forest" href={pageHref(page - 1, filters)}><ChevronUp size={16} /> Sebelumnya</a> : <span />}
+          <span className="text-xs text-zinc-500">Halaman {page} dari {Math.ceil(total / pageSize)}</span>
+          {page * pageSize < total ? <a className="inline-flex items-center gap-1 font-semibold text-forest" href={pageHref(page + 1, filters)}>Berikutnya <ChevronDown size={16} /></a> : <span />}
+        </nav>
       )}
     </>
   );
+}
+
+function pageHref(page: number, filters: { q: string; type: string; category: string; from: string; to: string }) {
+  const params = new URLSearchParams();
+  if (filters.q) params.set("q", filters.q);
+  if (filters.type !== "ALL") params.set("type", filters.type);
+  if (filters.category !== "ALL") params.set("category", filters.category);
+  if (filters.from) params.set("from", filters.from);
+  if (filters.to) params.set("to", filters.to);
+  params.set("page", String(page));
+  return `/dashboard?${params.toString()}`;
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
+import { Button } from "@/components/ui/button";
 
 export function LoginButton() {
   const [error, setError] = useState("");
@@ -28,8 +29,9 @@ export function LoginButton() {
 
   return (
     <div>
-      <button
-        className="flex h-11 w-full items-center justify-center gap-3 rounded-lg border border-zinc-300 bg-white px-4 text-sm font-medium text-zinc-800 shadow-sm transition-all hover:bg-zinc-50 active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
+      <Button
+        variant="outline"
+        className="h-11 w-full justify-center gap-3 rounded-lg px-4 font-medium shadow-sm transition-all active:scale-[0.99] disabled:cursor-wait"
         disabled={loading}
         onClick={signIn}
         type="button"
@@ -46,7 +48,7 @@ export function LoginButton() {
           </span>
         )}
         {loading ? "Menghubungkan ke Google..." : "Lanjutkan dengan Google"}
-      </button>
+      </Button>
       {error && (
         <p className="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">
           {error}

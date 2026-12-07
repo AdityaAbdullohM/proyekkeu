@@ -11,8 +11,8 @@ export default async function LoginPage({
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-6 sm:px-8 sm:py-10">
-      <div className="grid w-full max-w-[960px] overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm lg:min-h-[560px] lg:grid-cols-2">
-        <section className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-800 to-emerald-950 p-8 text-white sm:p-10 md:p-12">
+      <div className="motion-in grid w-full max-w-[960px] overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm lg:min-h-[560px] lg:grid-cols-2">
+        <section className="motion-in motion-delay-1 relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-800 to-emerald-950 p-8 text-white sm:p-10 md:p-12">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 opacity-[0.07]"
@@ -67,7 +67,7 @@ export default async function LoginPage({
           </div>
         </section>
 
-        <section className="flex items-center bg-white p-10 md:p-12">
+        <section className="motion-in motion-delay-2 flex items-center bg-white p-10 md:p-12">
           <div className="mx-auto w-full max-w-[340px]">
             <p className="text-xs font-medium uppercase tracking-wider text-emerald-700">
               MASUK KE AKUN
