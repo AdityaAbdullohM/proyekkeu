@@ -10,17 +10,17 @@ export function PageMotion({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const targets = document.querySelectorAll(
-      "main > *, main .motion-in, main .motion-card",
+    const targets = document.querySelectorAll<HTMLElement>(
+      "main > .motion-in, main .motion-card",
     );
     if (!targets.length) return;
 
     const entrance = animate(targets, {
       opacity: [0, 1],
-      translateY: [16, 0],
-      delay: stagger(65),
-      duration: 560,
-      ease: "outCubic",
+      translateY: [12, 0],
+      delay: stagger(45),
+      duration: 420,
+      ease: "out(3)",
     });
 
     return () => {

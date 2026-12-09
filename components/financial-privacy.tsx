@@ -28,7 +28,7 @@ export function FinancialPrivacy({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function FinancialPrivacyToggle() {
+export function FinancialPrivacyToggle({ className = "" }: { className?: string }) {
   const { hidden, toggle } = useContext(PrivacyContext);
 
   return (
@@ -38,7 +38,7 @@ export function FinancialPrivacyToggle() {
       onClick={toggle}
       aria-label={hidden ? "Tampilkan nominal keuangan" : "Samarkan nominal keuangan"}
       title={hidden ? "Tampilkan nominal keuangan" : "Samarkan nominal keuangan"}
-      className="h-auto rounded-full border-white/30 bg-white/10 px-3 py-2 text-white shadow-sm backdrop-blur hover:bg-white/20 hover:text-white focus-visible:ring-white focus-visible:ring-offset-emerald-700"
+      className={`h-10 rounded-xl border-zinc-200 bg-white px-3 text-zinc-700 shadow-sm hover:bg-zinc-50 hover:text-emerald-800 ${className}`}
     >
       {hidden ? <Eye size={17} /> : <EyeOff size={17} />}
       <span className="hidden sm:inline">{hidden ? "Tampilkan nominal" : "Samarkan nominal"}</span>

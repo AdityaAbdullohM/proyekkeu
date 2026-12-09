@@ -10,14 +10,14 @@ import {
 import { formatIDR } from "@/lib/format";
 
 const colors = [
-  "#10b981",
-  "#3b82f6",
-  "#8b5cf6",
-  "#f97316",
-  "#ec4899",
-  "#06b6d4",
-  "#84cc16",
-  "#f59e0b",
+  "#dc5a4f",
+  "#e87845",
+  "#c94b68",
+  "#d99035",
+  "#a65b50",
+  "#e16c5b",
+  "#be7047",
+  "#cf8754",
 ];
 
 export type ExpenseCategoryTotal = {

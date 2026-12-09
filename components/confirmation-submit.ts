@@ -47,6 +47,10 @@ export function useConfirmationSubmit({
     }
 
     submissionState.current = "confirmed";
-    form.requestSubmit(submitter);
+    if (submitter instanceof HTMLElement) {
+      form.requestSubmit(submitter);
+    } else {
+      form.requestSubmit();
+    }
   };
 }

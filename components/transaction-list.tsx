@@ -77,7 +77,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
   }
 
   return (
-    <li className="py-4">
+    <li className="scroll-mt-24 py-3" id={`transaction-${transaction.id}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <span
@@ -98,7 +98,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
         </div>
         <div className="flex min-w-0 items-center justify-between gap-1 sm:shrink-0 sm:justify-start sm:gap-2">
           <span
-            className={`shrink-0 whitespace-nowrap text-xs font-semibold sm:text-sm ${
+            className={`shrink-0 whitespace-nowrap text-right text-xs font-semibold sm:min-w-32 sm:text-sm ${
               transaction.type === "INCOME" ? "text-emerald-600" : "text-rose-600"
             }`}
           >
@@ -107,7 +107,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
           </span>
           <button
             aria-label="Ubah transaksi"
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-ink"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-ink"
             onClick={() => setOpen(true)}
             type="button"
           >
@@ -117,7 +117,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
             <input name="id" type="hidden" value={transaction.id} />
             <button
               aria-label="Hapus transaksi"
-              className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
               disabled={deleting}
               type="submit"
             >
@@ -276,16 +276,19 @@ export function TransactionList({
   return (
     <>
       <form action="/dashboard" className="grid gap-2 border-b border-zinc-100 py-3 sm:grid-cols-2">
+        <div className="flex flex-wrap gap-2 sm:col-span-2">
+          {[{ label: "Bulan ini", range: monthRange() }, { label: "30 hari", range: last30Days() }].map(({ label, range }) => <a key={label} href={`/dashboard?from=${range[0]}&to=${range[1]}`} className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:border-emerald-300 hover:text-emerald-800">{label}</a>)}
+        </div>
         <input
           name="q"
-          className="rounded-md border border-zinc-200 px-3 py-2 text-xs text-zinc-800"
+          className="h-10 rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-800"
           placeholder="Cari kategori atau catatan"
           defaultValue={filters.q}
         />
         <div className="grid grid-cols-2 gap-2">
           <select
             name="type"
-            className="rounded-md border border-zinc-200 bg-white px-2 py-2 text-xs text-zinc-800"
+            className="h-10 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800"
             defaultValue={filters.type}
           >
             <option value="ALL">Semua jenis</option>
@@ -294,7 +297,7 @@ export function TransactionList({
           </select>
           <select
             name="category"
-            className="rounded-md border border-zinc-200 bg-white px-2 py-2 text-xs text-zinc-800"
+            className="h-10 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800"
             defaultValue={filters.category}
           >
             <option value="ALL">Semua kategori</option>
@@ -304,24 +307,24 @@ export function TransactionList({
         <input
           aria-label="Tanggal mulai"
           name="from"
-          className="rounded-md border border-zinc-200 px-2 py-2 text-xs text-zinc-800"
+          className="h-10 rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-800"
           type="date"
           defaultValue={filters.from}
         />
         <input
           aria-label="Tanggal selesai"
           name="to"
-          className="rounded-md border border-zinc-200 px-2 py-2 text-xs text-zinc-800"
+          className="h-10 rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-800"
           type="date"
           defaultValue={filters.to}
         />
         <div className="flex items-center gap-2 sm:col-span-2">
-          <button className="rounded-md bg-emerald-700 px-3 py-2 text-xs font-semibold text-white" type="submit">Terapkan filter</button>
-          <a className="rounded-md px-3 py-2 text-xs font-medium text-zinc-600 hover:bg-zinc-100" href="/dashboard">Reset</a>
+          <button className="h-10 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white transition hover:bg-emerald-900" type="submit">Terapkan filter</button>
+          <a className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-zinc-600 hover:bg-zinc-100" href="/dashboard">Reset</a>
           <span className="ml-auto text-xs text-zinc-500">{total.toLocaleString("id-ID")} transaksi ditemukan</span>
         </div>
         <div className="flex items-center justify-between sm:col-span-2">
-          <a className="rounded-md bg-zinc-900 px-3 py-1.5 text-xs font-semibold text-white" href="/api/transactions/export">Ekspor CSV</a>
+          <a className="inline-flex h-9 items-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50" href="/api/transactions/export">Ekspor CSV</a>
           <p className="text-xs text-zinc-500">Ekspor mencakup seluruh transaksi.</p>
         </div>
       </form>
@@ -345,6 +348,18 @@ export function TransactionList({
       )}
     </>
   );
+}
+
+function monthRange(): [string, string] {
+  const now = new Date();
+  return [new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10), now.toISOString().slice(0, 10)];
+}
+
+function last30Days(): [string, string] {
+  const end = new Date();
+  const start = new Date();
+  start.setDate(start.getDate() - 29);
+  return [start.toISOString().slice(0, 10), end.toISOString().slice(0, 10)];
 }
 
 function pageHref(page: number, filters: { q: string; type: string; category: string; from: string; to: string }) {

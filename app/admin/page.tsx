@@ -94,7 +94,7 @@ export default async function AdminPage() {
 
   return (
     <main className="mx-auto min-h-screen max-w-7xl px-5 pb-16 pt-6 sm:px-8">
-      <header className="motion-in mb-10 flex items-center justify-between border-b border-zinc-200 pb-5">
+      <header className="motion-in mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white/85 px-4 py-3 shadow-card backdrop-blur sm:px-5">
         <Link
           className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-sm font-semibold text-blue-700 transition hover:border-blue-300 hover:bg-blue-100 hover:text-blue-800"
           href="/dashboard"
@@ -115,7 +115,7 @@ export default async function AdminPage() {
       </header>
 
       <section>
-        <div className="motion-in motion-delay-1 mb-8 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div className="motion-in motion-delay-1 mb-8 flex flex-col justify-between gap-5 rounded-3xl border border-emerald-100 bg-gradient-to-br from-white/90 to-emerald-50/70 p-6 shadow-card sm:flex-row sm:items-end sm:p-8">
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
               RuangSaldo · Administrasi

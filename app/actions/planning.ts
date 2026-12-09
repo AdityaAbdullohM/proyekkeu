@@ -69,3 +69,22 @@ export async function saveSavingGoal(
   return { success: "Target tabungan berhasil ditambahkan." };
 }
 
+export async function addSavingContribution(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const goalId = z.string().uuid().safeParse(formData.get("goalId"));
+  const amount = positiveAmount.safeParse(formData.get("amount"));
+  if (!goalId.success || !amount.success) return { error: "Masukkan nominal setoran yang valid." };
+
+  const user = await requireUser();
+  const updated = await prisma.savingGoal.updateMany({
+    where: { id: goalId.data, userId: user.id },
+    data: { savedAmount: { increment: amount.data } },
+  });
+  if (!updated.count) return { error: "Target tabungan tidak ditemukan." };
+
+  revalidatePath("/dashboard");
+  return { success: "Setoran berhasil dicatat." };
+}
+

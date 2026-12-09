@@ -6,12 +6,12 @@ import {
   CalendarDays,
   ChartNoAxesCombined,
   Plus,
-  Sparkles,
   UsersRound,
   Wallet,
 } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
 import { ExpenseChart } from "@/components/expense-chart";
+import { CashflowChart } from "@/components/cashflow-chart";
 import {
   FinancialAmount,
   FinancialPrivacy,
@@ -19,6 +19,8 @@ import {
 } from "@/components/financial-privacy";
 import { GroupForms } from "@/components/group-forms";
 import { PersonalTransactionForm } from "@/components/personal-transaction-form";
+import { RecurringTransactionForm } from "@/components/recurring-transactions";
+import { stopRecurringTransaction } from "@/app/actions/personal";
 import { PlanningTools } from "@/components/planning-tools";
 import { SignOutButton } from "@/components/sign-out-button";
 import { TransactionList } from "@/components/transaction-list";
@@ -27,6 +29,7 @@ import { requireUser } from "@/lib/auth";
 import { formatIDR } from "@/lib/format";
 import { getProfileAvatarUrls } from "@/lib/profile";
 import { prisma } from "@/lib/prisma";
+import { getGroupTransfers } from "@/lib/groups";
 import type { Prisma } from "@prisma/client";
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from "@/lib/transaction-categories";
 
@@ -39,6 +42,7 @@ type DashboardSearchParams = {
   from?: string;
   to?: string;
   page?: string;
+  focus?: string;
 };
 
 export default async function DashboardPage({
@@ -58,14 +62,32 @@ export default async function DashboardPage({
   };
   const from = validDate(params.from);
   const to = validDate(params.to);
+  const focus = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.focus ?? "") ? params.focus : "";
   const pageSize = 25;
   const requestedPage = Number.parseInt(params.page ?? "1", 10);
   const page = Number.isFinite(requestedPage) && requestedPage > 0 ? requestedPage : 1;
   const authUser = await requireUser();
+  const dueRules = await prisma.recurringTransaction.findMany({ where: { userId: authUser.id, isActive: true, nextRun: { lte: new Date() } } });
+  for (const rule of dueRules) {
+    let run = rule.nextRun;
+    while (run <= new Date()) {
+      const nextMonth = new Date(Date.UTC(run.getUTCFullYear(), run.getUTCMonth() + 1, 1));
+      const day = Math.min(rule.dayOfMonth, new Date(Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth() + 1, 0)).getUTCDate());
+      const nextRun = new Date(Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth(), day));
+      const claimed = await prisma.$transaction(async tx => {
+        const updated = await tx.recurringTransaction.updateMany({ where: { id: rule.id, nextRun: run, isActive: true }, data: { nextRun } });
+        if (updated.count) await tx.personalTransaction.create({ data: { userId: authUser.id, amount: rule.amount, type: rule.type, category: rule.category, description: rule.description, date: run } });
+        return updated.count;
+      });
+      if (!claimed) break;
+      run = nextRun;
+    }
+  }
   const endDate = to ? new Date(`${to}T00:00:00.000Z`) : null;
   if (endDate) endDate.setUTCDate(endDate.getUTCDate() + 1);
   const transactionWhere: Prisma.PersonalTransactionWhereInput = {
     userId: authUser.id,
+    ...(focus ? { id: focus } : {}),
     ...(type !== "ALL" ? { type } : {}),
     ...(category !== "ALL" ? { category } : {}),
     ...(query ? { OR: [
@@ -80,30 +102,24 @@ export default async function DashboardPage({
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const nextMonthStart = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  const chartStart = new Date(now.getFullYear(), now.getMonth() - 5, 1);
   const [
     profile,
-    income,
-    expenses,
     transactions,
+    reviewTransactions,
     monthlyTransactions,
+    cashflowTransactions,
     transactionCount,
     filteredTransactionCount,
     memberships,
     budgets,
     savingGoals,
+    recurringRules,
   ] =
     await Promise.all([
       prisma.user.findUnique({
         where: { id: authUser.id },
         select: { name: true, avatarUrl: true, role: true },
-      }),
-      prisma.personalTransaction.aggregate({
-        where: { userId: authUser.id, type: "INCOME" },
-        _sum: { amount: true },
-      }),
-      prisma.personalTransaction.aggregate({
-        where: { userId: authUser.id, type: "EXPENSE" },
-        _sum: { amount: true },
       }),
       prisma.personalTransaction.findMany({
         where: transactionWhere,
@@ -112,11 +128,22 @@ export default async function DashboardPage({
         take: pageSize,
       }),
       prisma.personalTransaction.findMany({
+        where: { userId: authUser.id, OR: [{ description: null }, { description: "" }, { category: "Lainnya" }] },
+        orderBy: { date: "desc" },
+        take: 5,
+        select: { id: true, category: true, type: true, amount: true, date: true, description: true },
+      }),
+      prisma.personalTransaction.findMany({
         where: {
           userId: authUser.id,
           date: { gte: monthStart, lt: nextMonthStart },
         },
         select: { amount: true, category: true, type: true },
+      }),
+      prisma.personalTransaction.findMany({
+        where: { userId: authUser.id, date: { gte: chartStart, lt: nextMonthStart } },
+        select: { amount: true, type: true, date: true },
+        orderBy: { date: "asc" },
       }),
       prisma.personalTransaction.count({ where: { userId: authUser.id } }),
       prisma.personalTransaction.count({ where: transactionWhere }),
@@ -144,18 +171,18 @@ export default async function DashboardPage({
         orderBy: { createdAt: "desc" },
         take: 10,
       }),
+      prisma.recurringTransaction.findMany({ where: { userId: authUser.id, isActive: true }, orderBy: { nextRun: "asc" } }),
     ]);
 
   const isAdmin = isAdminEmail(authUser.email) || profile?.role === "ADMIN";
 
-  const totalIncome = income._sum.amount?.toNumber() ?? 0;
-  const totalExpenses = expenses._sum.amount?.toNumber() ?? 0;
   const monthIncome = monthlyTransactions
     .filter((transaction) => transaction.type === "INCOME")
     .reduce((sum, transaction) => sum + transaction.amount.toNumber(), 0);
   const monthExpenses = monthlyTransactions
     .filter((transaction) => transaction.type === "EXPENSE")
     .reduce((sum, transaction) => sum + transaction.amount.toNumber(), 0);
+  const monthNet = monthIncome - monthExpenses;
   const monthlyByCategory = new Map<string, number>();
   for (const transaction of monthlyTransactions) {
     if (transaction.type !== "EXPENSE") continue;
@@ -168,11 +195,18 @@ export default async function DashboardPage({
   const chartData = [...monthlyByCategory]
     .map(([category, amount]) => ({ category, amount }))
     .sort((left, right) => right.amount - left.amount);
-  const budgetDisplay = budgets.map((budget) => ({
-    category: budget.category,
-    amount: budget.amount.toNumber(),
-    spent: monthlyByCategory.get(budget.category) ?? 0,
-  }));
+  const elapsedDays = now.getDate();
+  const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const budgetDisplay = budgets.map((budget) => {
+    const categoryTransactions = monthlyTransactions.filter(transaction => transaction.category === budget.category && transaction.type === "EXPENSE");
+    const spent = monthlyByCategory.get(budget.category) ?? 0;
+    return {
+      category: budget.category,
+      amount: budget.amount.toNumber(),
+      spent,
+      projected: elapsedDays >= 5 && categoryTransactions.length >= 3 ? spent / elapsedDays * daysInMonth : null,
+    };
+  });
   const displayName =
     profile?.name ??
     authUser.user_metadata?.full_name ??
@@ -184,13 +218,17 @@ export default async function DashboardPage({
       ...getProfileAvatarUrls(authUser.user_metadata),
     ]),
   ];
+  const groupTransfers = await Promise.all(memberships.map(async ({ group }) => ({ group, transfers: await getGroupTransfers(group.id) })));
+  const outstandingTransfers = groupTransfers.flatMap(({ group, transfers }) => transfers
+    .filter(transfer => transfer.payerId === authUser.id || transfer.receiverId === authUser.id)
+    .map(transfer => ({ ...transfer, groupId: group.id, groupName: group.name })));
 
   return (
     <FinancialPrivacy>
     <main className="mx-auto min-h-screen max-w-7xl px-4 pb-24 pt-4 sm:px-8 sm:pb-16 sm:pt-6">
-      <header className="motion-in mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white/80 px-3 py-3 shadow-card sm:mb-8 sm:px-5">
+      <header className="motion-in mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-3 py-3 shadow-sm sm:mb-7 sm:px-5">
         <Link className="flex min-w-0 items-center gap-2 sm:gap-2.5" href="/dashboard">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 text-white shadow-md shadow-emerald-900/15">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-white">
             <Wallet size={18} />
           </span>
           <span>
@@ -220,155 +258,45 @@ export default async function DashboardPage({
         </div>
       </header>
 
-      <section className="motion-in motion-delay-1 relative mb-7 overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-700 via-emerald-600 to-teal-500 px-6 py-7 text-white shadow-lg shadow-emerald-900/10 sm:px-9 sm:py-9">
-        <div className="pointer-events-none absolute -right-10 -top-24 h-72 w-72 rounded-full border-[36px] border-white/10" />
-        <div className="pointer-events-none absolute -bottom-36 right-1/4 h-64 w-64 rounded-full bg-teal-300/10 blur-2xl" />
-        <div className="absolute right-5 top-5 z-10 sm:right-6 sm:top-6">
-          <FinancialPrivacyToggle />
-        </div>
-        <div className="relative flex flex-col justify-between gap-7 sm:flex-row sm:items-end">
+      <section className="motion-in motion-delay-1 relative mb-6 overflow-hidden rounded-2xl bg-emerald-800 px-5 py-5 text-white sm:px-7 sm:py-6">
+        <div className="relative flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-medium text-emerald-50 backdrop-blur">
-              <Sparkles size={14} /> Ringkasan keuangan
-            </span>
-            <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-              Halo, {displayName}!
+            <p className="text-xs font-medium uppercase tracking-wide text-emerald-100">Ringkasan bulanan</p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
+              Ringkasan keuangan
             </h1>
-            <p className="mt-2 max-w-lg text-sm leading-6 text-emerald-50/90 sm:text-base">
-              Semua catatan keuangan dan patunganmu, kini dalam satu tempat.
-            </p>
+            <p className="mt-1 text-sm text-emerald-50/90">{new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(now)} · Hai, {displayName}.</p>
           </div>
-          <div className="flex w-fit items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2.5 text-sm text-white backdrop-blur">
-            <CalendarDays size={16} />
-            Hari ini,{" "}
-            {new Intl.DateTimeFormat("id-ID", {
-              dateStyle: "full",
-              timeZone: "Asia/Jakarta",
-            }).format(now)}
+          <div className="flex w-fit flex-nowrap items-center gap-2 sm:gap-3">
+            <FinancialPrivacyToggle className="shrink-0 border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
+            <div className="flex shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-white/20 bg-white/10 px-3 py-2 text-sm text-white">
+              <CalendarDays size={16} />
+              Hari ini, {new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(now)}
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="motion-in motion-delay-2 mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <article className="motion-card relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-700 p-5 text-white shadow-lg shadow-indigo-900/10 xl:col-span-2">
-          <div className="pointer-events-none absolute -right-8 -top-10 h-40 w-40 rounded-full bg-white/10" />
-          <div className="relative flex items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-medium text-indigo-100">
-                Saldo tercatat
-              </p>
-              <p className="mt-2 text-3xl font-semibold tracking-tight tabular-nums sm:text-4xl">
-                <FinancialAmount value={formatIDR(totalIncome - totalExpenses)} />
-              </p>
-              <p className="mt-2 text-xs text-indigo-100">
-                Akumulasi seluruh pemasukan dikurangi pengeluaran
-              </p>
-            </div>
-            <span className="rounded-xl border border-white/15 bg-white/10 p-3">
-              <Wallet size={20} />
-            </span>
-          </div>
+      <section className="motion-in motion-delay-2 mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <article className="motion-card flex min-h-36 flex-col rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between"><p className="text-sm font-medium text-zinc-600">Pemasukan bulan ini</p><span className="rounded-lg bg-emerald-50 p-2 text-emerald-700"><ArrowDownLeft size={17} /></span></div>
+          <p className="mt-4 text-2xl font-semibold tracking-tight tabular-nums text-emerald-700"><FinancialAmount value={formatIDR(monthIncome)} /></p>
+          <p className="mt-1 text-xs text-zinc-500">Total transaksi masuk</p>
         </article>
-
-        <article className="motion-card rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/80 p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-zinc-600">Pemasukan bulan ini</p>
-            <span className="rounded-xl bg-emerald-100 p-2.5 text-emerald-700">
-              <ArrowDownLeft size={18} />
-            </span>
-          </div>
-          <p className="mt-5 text-2xl font-semibold tracking-tight tabular-nums text-emerald-700">
-            <FinancialAmount value={formatIDR(monthIncome)} />
-          </p>
-          <p className="mt-1 text-xs text-zinc-500">Dana masuk bulan berjalan</p>
+        <article className="motion-card flex min-h-36 flex-col rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm sm:col-span-2 xl:col-span-1">
+          <div className="flex items-center justify-between"><p className="text-sm font-medium text-zinc-600">Pengeluaran bulan ini</p><span className="rounded-lg bg-rose-50 p-2 text-rose-700"><ArrowUpRight size={17} /></span></div>
+          <p className="mt-4 text-2xl font-semibold tracking-tight tabular-nums text-rose-700"><FinancialAmount value={formatIDR(monthExpenses)} /></p>
+          <p className="mt-1 text-xs text-zinc-500">Total transaksi keluar</p>
         </article>
-
-        <article className="motion-card rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50/80 p-5 shadow-card">
-          <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-zinc-600">
-              Pengeluaran bulan ini
-            </p>
-            <span className="rounded-xl bg-rose-100 p-2.5 text-rose-700">
-              <ArrowUpRight size={18} />
-            </span>
-          </div>
-          <p className="mt-5 text-2xl font-semibold tracking-tight tabular-nums text-rose-700">
-            <FinancialAmount value={formatIDR(monthExpenses)} />
-          </p>
-          <p className="mt-1 text-xs text-zinc-500">
-            Dana keluar bulan berjalan
-          </p>
+        <article className="motion-card flex min-h-36 flex-col rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between"><p className="text-sm font-medium text-zinc-600">Arus kas bersih bulan ini</p><span className={`rounded-lg p-2 ${monthNet >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}><Wallet size={17} /></span></div>
+          <p className={`mt-4 text-2xl font-semibold tracking-tight tabular-nums ${monthNet >= 0 ? "text-emerald-700" : "text-rose-700"}`}><FinancialAmount value={formatIDR(monthNet)} /></p>
+          <p className="mt-1 text-xs text-zinc-500">Pemasukan dikurangi pengeluaran · bukan saldo rekening</p>
         </article>
       </section>
 
-      <section className="motion-in motion-delay-3 mb-6 grid gap-5 lg:grid-cols-12">
-        <article className="motion-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
-          <div className="mb-3 flex items-start justify-between gap-4">
-            <div>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
-                <span className="rounded-lg bg-violet-50 p-2 text-violet-700">
-                  <ChartNoAxesCombined size={17} />
-                </span>
-                Pengeluaran per kategori
-              </h2>
-              <p className="mt-2 text-sm text-zinc-500">
-                Rincian pengeluaran bulan{" "}
-                {new Intl.DateTimeFormat("id-ID", { month: "long" }).format(now)}.
-              </p>
-            </div>
-          </div>
-          <ExpenseChart data={chartData} />
-        </article>
-
-        <article className="motion-card rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-5">
-          <div className="mb-4 flex items-start justify-between gap-4">
-            <div>
-              <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
-                <span className="rounded-lg bg-sky-50 p-2 text-sky-700">
-                  <ArrowUpRightFromSquare size={16} />
-                </span>
-                Ringkasan aktivitas
-              </h2>
-              <p className="mt-2 text-sm text-zinc-500">
-                Gambaran singkat penggunaan akunmu.
-              </p>
-            </div>
-          </div>
-          <div className="divide-y divide-zinc-100">
-            <div className="flex items-center justify-between py-3">
-              <span className="text-sm text-zinc-600">Semua transaksi</span>
-              <span className="rounded-full bg-sky-50 px-3 py-1 text-sm font-semibold tabular-nums text-sky-700">
-                {transactionCount.toLocaleString("id-ID")}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <span className="text-sm text-zinc-600">Transaksi bulan ini</span>
-              <span className="rounded-full bg-violet-50 px-3 py-1 text-sm font-semibold tabular-nums text-violet-700">
-                {monthlyTransactions.length.toLocaleString("id-ID")}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <span className="flex items-center gap-2 text-sm text-zinc-600">
-                <UsersRound size={15} /> Grup yang diikuti
-              </span>
-              <span className="rounded-full bg-amber-50 px-3 py-1 text-sm font-semibold tabular-nums text-amber-700">
-                {memberships.length.toLocaleString("id-ID")}
-              </span>
-            </div>
-            <div className="flex items-center justify-between py-3">
-              <span className="text-sm text-zinc-600">Arus kas bulan ini</span>
-              <span
-                className={`text-sm font-semibold tabular-nums ${
-                  monthIncome - monthExpenses >= 0
-                    ? "text-emerald-700"
-                    : "text-rose-700"
-                }`}
-              >
-                <FinancialAmount value={formatIDR(monthIncome - monthExpenses)} />
-              </span>
-            </div>
-          </div>
-        </article>
+      <section className="motion-in motion-delay-3 mb-6 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
+        <CashflowChart entries={cashflowTransactions.map(transaction => ({ date: transaction.date.toISOString(), type: transaction.type, amount: transaction.amount.toNumber() }))} />
       </section>
 
       <section className="motion-in motion-delay-4 mb-6">
@@ -384,8 +312,31 @@ export default async function DashboardPage({
         />
       </section>
 
+      <section className="motion-in motion-delay-3 mb-6 grid gap-5 lg:grid-cols-12">
+        <article className="motion-card rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 lg:col-span-12">
+          <div className="mb-3">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+              <span className="rounded-lg bg-rose-50 p-2 text-rose-700"><ChartNoAxesCombined size={17} /></span>
+              Pengeluaran per kategori
+            </h2>
+            <p className="mt-2 text-sm text-zinc-500">Rincian pengeluaran bulan {new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: "Asia/Jakarta" }).format(now)}.</p>
+          </div>
+          <div className="mx-auto w-full max-w-5xl"><ExpenseChart data={chartData} /></div>
+        </article>
+      </section>
+
+      {reviewTransactions.length > 0 && <section className="motion-in motion-delay-4 mb-6 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
+        <div className="mb-3"><h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900"><span className="h-2 w-2 rounded-full bg-amber-500" />Transaksi untuk dirapikan</h2><p className="mt-1 text-sm text-zinc-500">Tambahkan catatan atau pilih kategori yang lebih spesifik.</p></div>
+        <ul className="divide-y divide-zinc-100 sm:grid sm:grid-cols-2 sm:gap-x-6">
+          {reviewTransactions.map(transaction => <li key={transaction.id} className="flex items-center justify-between gap-3 py-3">
+            <span className="min-w-0"><span className="block truncate text-sm font-medium text-zinc-800">{transaction.category} · {formatIDR(transaction.amount.toNumber())}</span><span className="text-xs text-zinc-500">{[!transaction.description ? "Catatan kosong" : null, transaction.category === "Lainnya" ? "Kategori umum" : null].filter(Boolean).join(" · ")} · {new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(transaction.date)}</span></span>
+            <Link href={`/dashboard?focus=${transaction.id}#transaction-${transaction.id}`} className="shrink-0 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-zinc-700 hover:border-emerald-300 hover:bg-emerald-50">Buka transaksi</Link>
+          </li>)}
+        </ul>
+      </section>}
+
       <section className="motion-in motion-delay-4 grid gap-5 lg:grid-cols-12">
-        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
+        <article className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 lg:col-span-7">
           <div className="mb-2 flex items-start justify-between gap-4">
             <div>
               <h2 className="text-base font-semibold text-zinc-900">
@@ -421,7 +372,16 @@ export default async function DashboardPage({
         </article>
 
         <aside className="space-y-5 lg:col-span-5">
-          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6">
+          <article className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
+            <h2 className="mb-1 text-base font-semibold text-zinc-900">Transaksi berulang</h2>
+            <p className="mb-4 text-sm text-zinc-500">Catat otomatis pemasukan atau tagihan bulanan.</p>
+            <RecurringTransactionForm />
+            {recurringRules.length > 0 && <ul className="mt-4 divide-y divide-zinc-100">{recurringRules.map(rule => {
+              const days = Math.ceil((new Date(rule.nextRun).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86400000);
+              return <li key={rule.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span className="min-w-0"><span className="block truncate font-medium text-zinc-800">{rule.description || rule.category} · {formatIDR(rule.amount.toNumber())}</span><span className="text-xs text-zinc-500">Berikutnya {new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeZone: "Asia/Jakarta" }).format(rule.nextRun)}</span>{days <= 7 && <span className="ml-2 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">{days <= 0 ? "Segera" : `${days} hari lagi`}</span>}</span><form action={stopRecurringTransaction}><input type="hidden" name="id" value={rule.id} /><button className="shrink-0 rounded-lg border px-2.5 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50">Hentikan</button></form></li>;
+            })}</ul>}
+          </article>
+          <article className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
             <div className="mb-4 flex items-start justify-between">
               <div>
                 <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
@@ -438,7 +398,7 @@ export default async function DashboardPage({
             <PersonalTransactionForm />
           </article>
 
-          <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6">
+          <article className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
             <div className="mb-4 flex items-start justify-between gap-4">
               <div>
                 <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
@@ -454,6 +414,17 @@ export default async function DashboardPage({
               <GroupForms />
             </div>
             {memberships.length > 0 ? (
+              <>
+              <div className="mb-3 rounded-xl border border-amber-100 bg-amber-50/60 p-3">
+                <p className="text-xs font-semibold text-zinc-700">Belum lunas di semua grup</p>
+                {outstandingTransfers.length ? <ul className="mt-2 divide-y divide-amber-100">
+                  {outstandingTransfers.map((transfer, index) => <li key={`${transfer.groupId}-${transfer.payerId}-${transfer.receiverId}-${index}`} className="flex items-center justify-between gap-3 py-2 text-xs">
+                    <span className="min-w-0"><span className="block truncate font-medium text-zinc-800">{transfer.payerId === authUser.id ? `Kamu berutang ke ${transfer.receiverName}` : `${transfer.payerName} berutang ke kamu`}</span><span className="text-zinc-500">{transfer.groupName}</span></span>
+                    <span className="shrink-0 font-semibold tabular-nums text-zinc-800">{formatIDR(transfer.amountCents / 100)}</span>
+                    <Link className="shrink-0 font-semibold text-emerald-800 hover:underline" href={`/groups/${transfer.groupId}`}>Buka</Link>
+                  </li>)}
+                </ul> : <p className="mt-1 text-xs text-zinc-500">Semua sudah lunas.</p>}
+              </div>
               <ul className="divide-y divide-zinc-100">
                 {memberships.map(({ group }) => (
                   <li
@@ -486,6 +457,7 @@ export default async function DashboardPage({
                   </li>
                 ))}
               </ul>
+              </>
             ) : (
               <div className="rounded-xl bg-amber-50/70 px-4 py-5 text-center">
                 <p className="text-sm font-medium text-zinc-700">
@@ -499,6 +471,15 @@ export default async function DashboardPage({
             )}
           </article>
         </aside>
+      </section>
+
+      <section className="motion-in motion-delay-4 mt-6 rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6">
+        <h2 className="text-sm font-semibold text-zinc-900">Ringkasan aktivitas</h2>
+        <div className="mt-3 grid gap-3 divide-y divide-zinc-100 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="flex items-center justify-between py-2 sm:px-4 sm:first:pl-0"><span className="text-sm text-zinc-600">Semua transaksi</span><span className="font-semibold tabular-nums text-zinc-800">{transactionCount.toLocaleString("id-ID")}</span></div>
+          <div className="flex items-center justify-between py-2 sm:px-4"><span className="text-sm text-zinc-600">Transaksi bulan ini</span><span className="font-semibold tabular-nums text-zinc-800">{monthlyTransactions.length.toLocaleString("id-ID")}</span></div>
+          <div className="flex items-center justify-between py-2 sm:px-4 sm:last:pr-0"><span className="text-sm text-zinc-600">Grup patungan</span><span className="font-semibold tabular-nums text-zinc-800">{memberships.length.toLocaleString("id-ID")}</span></div>
+        </div>
       </section>
     </main>
     </FinancialPrivacy>

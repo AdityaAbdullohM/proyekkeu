@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { Check, WalletCards } from "lucide-react";
+import { ArrowDownLeft, UsersRound, WalletCards } from "lucide-react";
 import { LoginButton } from "@/components/login-button";
-import { Button } from "@/components/ui/button";
 
 export default async function LoginPage({
   searchParams,
@@ -11,78 +10,50 @@ export default async function LoginPage({
   const { error } = await searchParams;
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-6 sm:px-8 sm:py-10">
-      <div className="motion-in grid w-full max-w-[960px] overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-sm lg:min-h-[560px] lg:grid-cols-2">
-        <section className="motion-in motion-delay-1 relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-800 to-emerald-950 p-8 text-white sm:p-10 md:p-12">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-[0.07]"
-            style={{
-              backgroundImage:
-                "linear-gradient(rgba(255,255,255,.55) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.55) 1px, transparent 1px)",
-              backgroundSize: "32px 32px",
-            }}
-          />
-
+    <main className="flex min-h-screen items-center justify-center bg-transparent px-4 py-6 sm:px-8 sm:py-10">
+      <div className="motion-in grid w-full max-w-[1000px] overflow-hidden rounded-2xl border border-zinc-200/80 bg-white shadow-[0_24px_80px_-48px_rgba(24,50,35,0.28)] lg:min-h-[580px] lg:grid-cols-[1.05fr_0.95fr]">
+        <section className="motion-in motion-delay-1 flex flex-col justify-between bg-[#f0f5f0] p-7 text-zinc-900 sm:p-10 md:p-12">
           <Link
             aria-label="RuangSaldo beranda"
             className="relative inline-flex w-fit items-center gap-3"
             href="/"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/10">
-              <WalletCards size={21} strokeWidth={1.75} />
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-800 text-white">
+              <WalletCards size={20} strokeWidth={1.8} />
             </span>
-            <span className="text-base font-semibold tracking-tight">
+            <span className="text-base font-semibold tracking-tight text-zinc-900">
               RuangSaldo
             </span>
           </Link>
 
-          <div className="relative my-12 lg:my-auto lg:py-16">
-            <h1 className="max-w-md text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Atur uang bareng, tanpa ribet.
+          <div className="my-10 lg:my-auto lg:py-16">
+            <p className="text-sm font-medium text-emerald-800">Catatan keuangan</p>
+            <h1 className="mt-4 max-w-md text-3xl font-semibold leading-tight tracking-tight text-zinc-950 sm:text-[2.65rem]">
+              Uang pribadi dan patungan, tercatat di satu tempat.
             </h1>
-            <p className="mt-4 max-w-sm text-sm leading-relaxed text-emerald-100/80">
-              Catat transaksi pribadi dan bagi biaya bersama dengan lebih jelas
-              dalam satu tempat.
+            <p className="mt-4 max-w-sm text-sm leading-6 text-zinc-600">
+              Catat transaksi harian dan bagi biaya grup dengan jelas.
             </p>
 
-            <div className="mt-9 max-w-sm rounded-xl border border-white/10 bg-white/[0.06] p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-xs text-emerald-100/70">
-                    Patungan makan malam
-                  </p>
-                  <p className="mt-2 text-xl font-semibold tabular-nums text-white">
-                    Rp 125.000
-                  </p>
-                  <p className="mt-1 text-xs text-emerald-100/70">
-                    Penyelesaian terakhir
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-2.5 py-1 text-xs font-medium text-emerald-100">
-                  <Check size={13} strokeWidth={1.75} />
-                  Lunas
-                </span>
-              </div>
-            </div>
+            <ul className="mt-8 grid gap-3 border-t border-emerald-900/10 pt-5 text-sm text-zinc-700 sm:grid-cols-2">
+              <li className="flex items-center gap-2.5"><ArrowDownLeft className="text-emerald-800" size={17} /> Transaksi pribadi</li>
+              <li className="flex items-center gap-2.5"><UsersRound className="text-emerald-800" size={17} /> Pengeluaran bersama</li>
+            </ul>
           </div>
         </section>
 
-        <section className="motion-in motion-delay-2 flex items-center bg-white p-10 md:p-12">
-          <div className="mx-auto w-full max-w-[340px]">
-            <p className="text-xs font-medium uppercase tracking-wider text-emerald-700">
-              MASUK KE AKUN
-            </p>
-            <h2 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900">
-              Selamat datang kembali
+        <section className="motion-in motion-delay-2 flex items-center bg-white p-7 sm:p-10 md:p-14">
+          <div className="mx-auto w-full max-w-[360px]">
+            <p className="text-sm font-medium text-emerald-800">Masuk</p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-zinc-950">
+              Masuk ke akunmu
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-zinc-500">
-              Masuk dengan Google untuk mengelola transaksi pribadi dan grup
-              patungan.
+              Gunakan akun Google untuk membuka catatan keuanganmu.
             </p>
-            
-            <div className="mt-8">
-              <LoginButton  />
+
+            <div className="mt-7">
+              <LoginButton />
             </div>
 
             {error && (
@@ -94,24 +65,23 @@ export default async function LoginPage({
               </p>
             )}
 
-            <p className="mt-6 text-xs leading-relaxed text-zinc-400">
-              Login menggunakan Google. Kata sandi Anda tidak dibagikan ke
-              RuangSaldo.
+            <p className="mt-5 text-xs leading-relaxed text-zinc-500">
+              Kata sandi dikelola oleh Google dan tidak dibagikan ke RuangSaldo.
             </p>
             <p className="mt-5 text-xs leading-relaxed text-zinc-500">
-              Dengan melanjutkan, Anda menyetujui{" "}
+              Dengan masuk, kamu menyetujui{" "}
               <Link
                 className="text-zinc-600 underline-offset-4 hover:underline"
                 href="/terms"
               >
-                Terms
+                Ketentuan
               </Link>{" "}
               dan{" "}
               <Link
                 className="text-zinc-600 underline-offset-4 hover:underline"
                 href="/privacy"
               >
-                Privacy
+                Privasi
               </Link>
               .
             </p>

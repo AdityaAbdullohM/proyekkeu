@@ -5,7 +5,6 @@ import { useActionState } from "react";
 import { ArrowRight, Plus, X } from "lucide-react";
 import { createGroup, joinGroupByCode } from "@/app/actions/group";
 import { ActionFeedback } from "@/components/action-feedback";
-import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { Modal } from "@/components/modal";
 import { Button } from "@/components/ui/button";
 import { initialActionState } from "@/lib/action-state";
@@ -14,16 +13,6 @@ type ModalMode = "create" | "join" | null;
 
 export function GroupForms() {
   const [mode, setMode] = useState<ModalMode>(null);
-  const confirmCreate = useConfirmationSubmit({
-    title: "Buat grup patungan?",
-    text: "Grup baru akan dibuat dan Anda menjadi admin grup.",
-    confirmButtonText: "Ya, buat grup",
-  });
-  const confirmJoin = useConfirmationSubmit({
-    title: "Gabung ke grup?",
-    text: "Akun Anda akan ditambahkan sebagai anggota grup.",
-    confirmButtonText: "Ya, gabung",
-  });
   const [createState, createAction, creating] = useActionState(
     createGroup,
     initialActionState,
@@ -37,7 +26,7 @@ export function GroupForms() {
     <>
       <div className="flex flex-wrap gap-2">
         <Button
-          className="h-auto rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2.5 font-semibold text-white shadow-sm shadow-amber-900/10 hover:from-amber-600 hover:to-orange-600"
+          className="h-10 rounded-lg bg-emerald-800 px-3.5 font-semibold text-white hover:bg-emerald-900"
           onClick={() => setMode("create")}
           type="button"
         >
@@ -45,7 +34,7 @@ export function GroupForms() {
         </Button>
         <Button
           variant="outline"
-          className="h-auto rounded-xl border-amber-200 px-3.5 py-2.5 font-semibold text-amber-800 hover:bg-amber-50"
+          className="h-10 rounded-lg border-zinc-200 px-3.5 font-semibold text-zinc-700 hover:bg-zinc-50"
           onClick={() => setMode("join")}
           type="button"
         >
@@ -75,7 +64,7 @@ export function GroupForms() {
               </button>
             </div>
             {mode === "create" ? (
-              <form action={createAction} className="space-y-4" onSubmit={confirmCreate}>
+              <form action={createAction} className="space-y-4">
                 <label className="block text-sm font-medium text-zinc-700">
                   Nama grup
                   <input
@@ -97,7 +86,7 @@ export function GroupForms() {
                   />
                 </label>
                 <button
-                  className="w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700"
+                  className="h-10 w-full rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
                   disabled={creating}
                   type="submit"
                 >
@@ -106,7 +95,7 @@ export function GroupForms() {
                 <ActionFeedback state={createState} />
               </form>
             ) : (
-              <form action={joinAction} className="space-y-4" onSubmit={confirmJoin}>
+              <form action={joinAction} className="space-y-4">
                 <label className="block text-sm font-medium text-zinc-700">
                   Kode undangan
                   <input
@@ -120,7 +109,7 @@ export function GroupForms() {
                   />
                 </label>
                 <button
-                  className="w-full rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700"
+                  className="h-10 w-full rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
                   disabled={joining}
                   type="submit"
                 >

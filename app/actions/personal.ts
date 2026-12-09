@@ -97,3 +97,32 @@ export async function deletePersonalTransaction(
   if (result.count !== 1) return { error: "Transaksi tidak ditemukan." };
   return { success: "Transaksi berhasil dihapus." };
 }
+
+export async function createRecurringTransaction(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const parsed = readTransaction(formData);
+  if (!parsed.success) return { error: "Periksa kembali data transaksi berulang." };
+  const user = await requireUser();
+  const dayOfMonth = parsed.data.date.getUTCDate();
+  const start = new Date(Date.UTC(parsed.data.date.getUTCFullYear(), parsed.data.date.getUTCMonth(), dayOfMonth));
+  if (start < new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()))) {
+    return { error: "Tanggal mulai harus hari ini atau setelahnya." };
+  }
+  await prisma.recurringTransaction.create({ data: {
+    userId: user.id, amount: parsed.data.amount, type: parsed.data.type,
+    category: parsed.data.category, description: parsed.data.description,
+    dayOfMonth, nextRun: start,
+  } });
+  revalidatePath("/dashboard");
+  return { success: "Jadwal transaksi bulanan dibuat." };
+}
+
+export async function stopRecurringTransaction(formData: FormData): Promise<void> {
+  const id = z.string().uuid().safeParse(formData.get("id"));
+  if (!id.success) return;
+  const user = await requireUser();
+  await prisma.recurringTransaction.updateMany({ where: { id: id.data, userId: user.id }, data: { isActive: false } });
+  revalidatePath("/dashboard");
+}

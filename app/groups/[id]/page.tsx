@@ -73,7 +73,7 @@ export default async function GroupPage({
 
   return (
     <main className="mx-auto min-h-screen max-w-6xl px-5 pb-16 pt-6 sm:px-8">
-      <header className="mb-9 flex items-center justify-between border-b border-zinc-200 pb-5">
+      <header className="motion-in mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white/85 px-4 py-3 shadow-card backdrop-blur sm:px-5">
         <Link
           className="inline-flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-950"
           href="/dashboard"
@@ -83,13 +83,13 @@ export default async function GroupPage({
         <SignOutButton />
       </header>
 
-      <section className="mb-7 border-b border-zinc-200 pb-7">
+      <section className="motion-in motion-delay-1 mb-7 rounded-3xl border border-emerald-100 bg-gradient-to-br from-white/95 to-emerald-50/70 p-6 shadow-card sm:p-8">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
           <div>
             <p className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-zinc-500">
               Grup patungan
             </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-zinc-950">
+            <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
               {group.name}
             </h1>
             <p className="mt-2 max-w-2xl text-sm text-zinc-500">
@@ -104,7 +104,7 @@ export default async function GroupPage({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2.5">
+          <div className="flex items-center gap-3 rounded-xl border border-emerald-100 bg-white/90 px-3 py-2.5 shadow-sm">
             <div>
               <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
                 Kode undangan
@@ -119,7 +119,7 @@ export default async function GroupPage({
       </section>
 
       <section className="mb-7 grid gap-5 lg:grid-cols-12">
-        <article className="rounded-xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-5">
+        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-5">
           <div className="mb-4">
             <h2 className="text-base font-semibold text-zinc-900">
               Penyelesaian utang
@@ -168,7 +168,7 @@ export default async function GroupPage({
           )}
         </article>
 
-        <article className="rounded-xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
+        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
           <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-zinc-900">
@@ -185,7 +185,7 @@ export default async function GroupPage({
       </section>
 
       <section className="grid gap-5 lg:grid-cols-12">
-        <article className="rounded-xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
+        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
           <h2 className="mb-4 text-base font-semibold text-zinc-900">
             Anggota grup
           </h2>
@@ -208,7 +208,7 @@ export default async function GroupPage({
           </ul>
         </article>
 
-        <article className="rounded-xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-5">
+        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-5">
           <div className="mb-4 flex items-center gap-2">
             <CalendarDays className="text-zinc-500" size={16} />
             <h2 className="text-base font-semibold text-zinc-900">
