@@ -197,36 +197,45 @@ export async function addGroupExpense(
     return { error: "Jumlah pembagian harus sama dengan total pengeluaran." };
   }
 
-  await prisma.$transaction(async (tx) => {
-    const memberships = await tx.groupMember.findMany({
-      where: {
-        groupId: parsed.data.groupId,
-        userId: { in: [user.id, ...participants] },
-      },
-      select: { userId: true },
-    });
-    const memberIds = new Set(memberships.map((member) => member.userId));
-    if (!memberIds.has(user.id) || participants.some((id) => !memberIds.has(id))) {
-      throw new Error("Semua peserta harus menjadi anggota grup.");
-    }
-
-    await tx.groupExpense.create({
-      data: {
-        groupId: parsed.data.groupId,
-        paidById: user.id,
-        title: parsed.data.title,
-        totalAmount: decimalFromCents(toCents(parsed.data.totalAmount)),
-        splitType: parsed.data.splitType,
-        date: parsed.data.date,
-        splits: {
-          create: shares.map((share) => ({
-            userId: share.userId,
-            amountOwed: decimalFromCents(share.amountCents),
-          })),
+  try {
+    await prisma.$transaction(async (tx) => {
+      const memberships = await tx.groupMember.findMany({
+        where: {
+          groupId: parsed.data.groupId,
+          userId: { in: [user.id, ...participants] },
         },
-      },
+        select: { userId: true },
+      });
+      const memberIds = new Set(memberships.map((member) => member.userId));
+      if (!memberIds.has(user.id) || participants.some((id) => !memberIds.has(id))) {
+        throw new Error("Semua peserta harus menjadi anggota grup.");
+      }
+
+      await tx.groupExpense.create({
+        data: {
+          groupId: parsed.data.groupId,
+          paidById: user.id,
+          title: parsed.data.title,
+          totalAmount: decimalFromCents(toCents(parsed.data.totalAmount)),
+          splitType: parsed.data.splitType,
+          date: parsed.data.date,
+          splits: {
+            create: shares.map((share) => ({
+              userId: share.userId,
+              amountOwed: decimalFromCents(share.amountCents),
+            })),
+          },
+        },
+      });
     });
-  });
+  } catch (error) {
+    console.error("Failed to save group expense", error);
+    return {
+      error: error instanceof Error && error.message === "Semua peserta harus menjadi anggota grup."
+        ? error.message
+        : "Pengeluaran belum dapat disimpan. Periksa data dan coba lagi.",
+    };
+  }
 
   revalidatePath(`/groups/${parsed.data.groupId}`);
   revalidatePath("/dashboard");

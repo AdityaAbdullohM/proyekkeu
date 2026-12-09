@@ -6,7 +6,6 @@ import { Plus, X } from "lucide-react";
 import { addGroupExpense } from "@/app/actions/group";
 import { AmountInput } from "@/components/amount-input";
 import { ActionFeedback } from "@/components/action-feedback";
-import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { Modal } from "@/components/modal";
 import { initialActionState } from "@/lib/action-state";
 import { formatIDR } from "@/lib/format";
@@ -25,11 +24,6 @@ export function AddGroupExpense({
   const [selected, setSelected] = useState<string[]>(members.map(({ id }) => id));
   const [totalCents, setTotalCents] = useState(0);
   const [shareCents, setShareCents] = useState<Record<string, number>>({});
-  const confirmSave = useConfirmationSubmit({
-    title: "Simpan pengeluaran patungan?",
-    text: "Pengeluaran dan pembagian nominalnya akan dicatat untuk anggota grup.",
-    confirmButtonText: "Ya, simpan",
-  });
   const [state, action, pending] = useActionState(
     addGroupExpense,
     initialActionState,
@@ -81,7 +75,7 @@ export function AddGroupExpense({
                 <X size={18} />
               </button>
             </div>
-            <form action={action} className="space-y-4" onSubmit={confirmSave}>
+            <form action={action} className="space-y-4">
               <input name="groupId" type="hidden" value={groupId} />
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm font-medium text-slate-600 sm:col-span-2">
@@ -197,7 +191,7 @@ export function AddGroupExpense({
                 </p>
               )}
               <button
-                className="w-full rounded-lg bg-zinc-900 px-4 py-3 font-medium text-white hover:bg-zinc-700"
+                className="h-11 w-full rounded-lg bg-emerald-800 px-4 font-semibold text-white transition hover:bg-emerald-900"
                 disabled={
                   pending ||
                   selected.length === 0 ||
