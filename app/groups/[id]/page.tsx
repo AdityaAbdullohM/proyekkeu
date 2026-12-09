@@ -10,6 +10,7 @@ import { requireUser } from "@/lib/auth";
 import { dateLabel, decimalToCents, formatIDR } from "@/lib/format";
 import { getGroupTransfers } from "@/lib/groups";
 import { prisma } from "@/lib/prisma";
+import { createClient as createSupabaseClient } from "@/utils/supabase/server";
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +58,30 @@ export default async function GroupPage({
     (total, expense) => total + decimalToCents(expense.totalAmount),
     0,
   );
+  const qrisExpenses = group.expenses.filter(
+    (expense) => Boolean(expense.qrisImagePath),
+  );
+  const qrisImageUrls = new Map<string, string>();
+  if (qrisExpenses.length > 0) {
+    const supabase = await createSupabaseClient();
+    const signedImages = await Promise.all(
+      qrisExpenses.map(async (expense) => {
+        const imagePath = expense.qrisImagePath;
+        if (!imagePath) {
+          return [expense.id, null] as const;
+        }
+        const { data, error } = await supabase.storage
+          .from("group-payment-qr")
+          .createSignedUrl(imagePath, 3600);
+        if (error) throw new Error(`Unable to sign group payment QR image: ${error.message}`);
+        return [expense.id, data.signedUrl] as const;
+      }),
+    );
+    for (const [expenseId, imageUrl] of signedImages) {
+      if (imageUrl) qrisImageUrls.set(expenseId, imageUrl);
+    }
+  }
+
   const expenseRows = group.expenses.map((expense) => ({
     id: expense.id,
     title: expense.title,
@@ -64,6 +89,9 @@ export default async function GroupPage({
     date: expense.date.toISOString(),
     paidByName: expense.paidBy.name ?? expense.paidBy.email,
     splitType: expense.splitType,
+    paymentMethod: expense.paymentMethod,
+    paymentAccountNumber: expense.paymentAccountNumber,
+    qrisImageUrl: qrisImageUrls.get(expense.id) ?? null,
     splits: expense.splits.map((split) => ({
       id: split.id,
       userName: split.user.name ?? split.user.email,

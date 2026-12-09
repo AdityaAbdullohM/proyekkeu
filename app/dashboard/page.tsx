@@ -10,6 +10,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { AccountBadge } from "@/components/account-badge";
+import { BrandLogo } from "@/components/brand-logo";
 import { ExpenseChart } from "@/components/expense-chart";
 import { CashflowChart } from "@/components/cashflow-chart";
 import {
@@ -228,16 +229,9 @@ export default async function DashboardPage({
     <main className="mx-auto min-h-screen max-w-7xl px-4 pb-24 pt-4 sm:px-8 sm:pb-16 sm:pt-6">
       <header className="motion-in mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-3 py-3 shadow-sm sm:mb-7 sm:px-5">
         <Link className="flex min-w-0 items-center gap-2 sm:gap-2.5" href="/dashboard">
-          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-700 text-white">
-            <Wallet size={18} />
-          </span>
-          <span>
-            <span className="block text-sm font-bold tracking-tight text-zinc-900">
-              RuangSaldo
-            </span>
-            <span className="hidden text-[11px] text-zinc-500 sm:block">
-              Kelola uang lebih tenang
-            </span>
+          <BrandLogo className="h-10 w-auto rounded-md bg-zinc-950 p-1" />
+          <span className="hidden text-[11px] text-zinc-500 sm:block">
+          
           </span>
         </Link>
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-4">

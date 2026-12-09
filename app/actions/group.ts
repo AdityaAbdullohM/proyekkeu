@@ -1,6 +1,6 @@
 "use server";
 
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -10,6 +10,7 @@ import { calculateGroupBalances as calculateTransfers } from "@/lib/split-algori
 import { decimalToCents } from "@/lib/format";
 import { getGroupTransfers } from "@/lib/groups";
 import { prisma } from "@/lib/prisma";
+import { createClient } from "@/utils/supabase/server";
 
 const groupSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -128,8 +129,34 @@ const expenseSchema = z.object({
   title: z.string().trim().min(2).max(100),
   totalAmount: amountSchema,
   splitType: z.enum(["EQUAL", "EXACT"]),
+  paymentMethod: z.enum(["CASH", "BANK_TRANSFER", "DANA", "SHOPEEPAY", "QRIS", "OTHER"]),
+  paymentAccountNumber: z.string().trim().max(64).optional(),
   participantIds: z.array(z.string().uuid()).min(1),
   date: z.coerce.date(),
+}).superRefine((data, context) => {
+  const accountNumber = data.paymentAccountNumber ?? "";
+  if (
+    data.paymentMethod === "BANK_TRANSFER" &&
+    (accountNumber.length < 3 || !/^[\d -]+$/.test(accountNumber))
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Masukkan nomor rekening yang valid.",
+      path: ["paymentAccountNumber"],
+    });
+  }
+  if (
+    (data.paymentMethod === "DANA" || data.paymentMethod === "SHOPEEPAY") &&
+    (accountNumber.length < 8 ||
+      accountNumber.length > 20 ||
+      !/^\+?[\d -]+$/.test(accountNumber))
+  ) {
+    context.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: "Masukkan nomor e-wallet yang valid.",
+      path: ["paymentAccountNumber"],
+    });
+  }
 });
 
 export async function addGroupExpense(
@@ -144,12 +171,35 @@ export async function addGroupExpense(
     title: formData.get("title"),
     totalAmount: formData.get("totalAmount"),
     splitType: formData.get("splitType"),
+    paymentMethod: formData.get("paymentMethod") || "CASH",
+    paymentAccountNumber: formData.get("paymentAccountNumber") ?? undefined,
     participantIds,
     date: formData.get("date") || new Date(),
   });
   if (!parsed.success) return { error: "Periksa kembali data pengeluaran." };
 
   const user = await requireUser();
+  const qrisImageValue = formData.get("qrisImage");
+  const qrisImage =
+    qrisImageValue instanceof File && qrisImageValue.size > 0
+      ? qrisImageValue
+      : null;
+  let qrisImagePath: string | null = null;
+
+  if (parsed.data.paymentMethod === "QRIS") {
+    if (!qrisImage) {
+      return { error: "Pilih gambar QRIS terlebih dahulu." };
+    }
+    if (
+      !["image/png", "image/jpeg", "image/webp"].includes(qrisImage.type) ||
+      qrisImage.size > 800_000
+    ) {
+      return {
+        error: "Gambar QRIS harus PNG, JPG, atau WebP dengan ukuran maksimal 800 KB.",
+      };
+    }
+  }
+
   const participants = [...new Set(parsed.data.participantIds)];
   if (participants.length !== parsed.data.participantIds.length) {
     return { error: "Anggota tidak boleh dipilih lebih dari sekali." };
@@ -197,6 +247,31 @@ export async function addGroupExpense(
     return { error: "Jumlah pembagian harus sama dengan total pengeluaran." };
   }
 
+  const supabase = await createClient();
+  if (parsed.data.paymentMethod === "QRIS" && qrisImage) {
+    const extension =
+      qrisImage.type === "image/png"
+        ? "png"
+        : qrisImage.type === "image/jpeg"
+          ? "jpg"
+          : "webp";
+    qrisImagePath = `${parsed.data.groupId}/${randomUUID()}.${extension}`;
+    const { error } = await supabase.storage
+      .from("group-payment-qr")
+      .upload(qrisImagePath, qrisImage, {
+        cacheControl: "3600",
+        contentType: qrisImage.type,
+        upsert: false,
+      });
+
+    if (error) {
+      console.error("Failed to upload group payment QR image", error);
+      return {
+        error: "Gambar QRIS gagal diunggah. Pastikan penyimpanan tersedia dan coba lagi.",
+      };
+    }
+  }
+
   try {
     await prisma.$transaction(async (tx) => {
       const memberships = await tx.groupMember.findMany({
@@ -218,6 +293,14 @@ export async function addGroupExpense(
           title: parsed.data.title,
           totalAmount: decimalFromCents(toCents(parsed.data.totalAmount)),
           splitType: parsed.data.splitType,
+          paymentMethod: parsed.data.paymentMethod,
+          paymentAccountNumber:
+            parsed.data.paymentMethod === "BANK_TRANSFER" ||
+            parsed.data.paymentMethod === "DANA" ||
+            parsed.data.paymentMethod === "SHOPEEPAY"
+              ? parsed.data.paymentAccountNumber
+              : null,
+          qrisImagePath,
           date: parsed.data.date,
           splits: {
             create: shares.map((share) => ({
@@ -230,6 +313,14 @@ export async function addGroupExpense(
     });
   } catch (error) {
     console.error("Failed to save group expense", error);
+    if (qrisImagePath) {
+      const { error: cleanupError } = await supabase.storage
+        .from("group-payment-qr")
+        .remove([qrisImagePath]);
+      if (cleanupError) {
+        console.error("Failed to remove orphaned group payment QR image", cleanupError);
+      }
+    }
     return {
       error: error instanceof Error && error.message === "Semua peserta harus menjadi anggota grup."
         ? error.message

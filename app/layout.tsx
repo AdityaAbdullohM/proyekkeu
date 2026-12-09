@@ -3,7 +3,7 @@ import { PageMotion } from "@/components/page-motion";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "RuangSaldo — Keuangan & Patungan",
+  title: "RuangSaldo",
   description: "Kelola keuangan pribadi dan patungan grup dengan mudah.",
 };
 

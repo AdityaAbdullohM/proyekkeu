@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { ArrowDownLeft, UsersRound, WalletCards } from "lucide-react";
+import { ArrowDownLeft, UsersRound } from "lucide-react";
 import { LoginButton } from "@/components/login-button";
+import { BrandLogo } from "@/components/brand-logo";
 
 export default async function LoginPage({
   searchParams,
@@ -18,12 +19,7 @@ export default async function LoginPage({
             className="relative inline-flex w-fit items-center gap-3"
             href="/"
           >
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-800 text-white">
-              <WalletCards size={20} strokeWidth={1.8} />
-            </span>
-            <span className="text-base font-semibold tracking-tight text-zinc-900">
-              RuangSaldo
-            </span>
+            <BrandLogo className="h-10 w-auto rounded-md bg-zinc-950 p-1" />
           </Link>
 
           <div className="my-10 lg:my-auto lg:py-16">

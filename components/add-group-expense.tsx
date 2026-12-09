@@ -9,6 +9,10 @@ import { ActionFeedback } from "@/components/action-feedback";
 import { Modal } from "@/components/modal";
 import { initialActionState } from "@/lib/action-state";
 import { formatIDR } from "@/lib/format";
+import {
+  GROUP_PAYMENT_METHODS,
+  type GroupPaymentMethod,
+} from "@/lib/group-payment-methods";
 
 type Member = { id: string; label: string };
 
@@ -21,6 +25,8 @@ export function AddGroupExpense({
 }) {
   const [open, setOpen] = useState(false);
   const [splitType, setSplitType] = useState<"EQUAL" | "EXACT">("EQUAL");
+  const [paymentMethod, setPaymentMethod] =
+    useState<GroupPaymentMethod>("CASH");
   const [selected, setSelected] = useState<string[]>(members.map(({ id }) => id));
   const [totalCents, setTotalCents] = useState(0);
   const [shareCents, setShareCents] = useState<Record<string, number>>({});
@@ -110,6 +116,60 @@ export function AddGroupExpense({
                     type="date"
                   />
                 </label>
+                <label className="text-sm font-medium text-slate-600 sm:col-span-2">
+                  Metode pembayaran
+                  <select
+                    className="mt-1.5 h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900"
+                    name="paymentMethod"
+                    onChange={(event) =>
+                      setPaymentMethod(event.target.value as GroupPaymentMethod)
+                    }
+                    required
+                    value={paymentMethod}
+                  >
+                    {Object.entries(GROUP_PAYMENT_METHODS).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+                {paymentMethod === "QRIS" && (
+                  <label className="text-sm font-medium text-slate-600 sm:col-span-2">
+                    Gambar QRIS
+                    <input
+                      accept="image/png,image/jpeg,image/webp"
+                      className="mt-1.5 block w-full rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                      name="qrisImage"
+                      required
+                      type="file"
+                    />
+                    <span className="mt-1 block text-xs font-normal text-slate-400">
+                      PNG, JPG, atau WebP (maks. 800 KB)
+                    </span>
+                  </label>
+                )}
+                {(paymentMethod === "BANK_TRANSFER" ||
+                  paymentMethod === "DANA" ||
+                  paymentMethod === "SHOPEEPAY") && (
+                  <label className="text-sm font-medium text-slate-600 sm:col-span-2">
+                    {paymentMethod === "BANK_TRANSFER"
+                      ? "Nomor rekening"
+                      : "Nomor e-wallet"}
+                    <input
+                      autoComplete="off"
+                      className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-zinc-900"
+                      inputMode="numeric"
+                      maxLength={64}
+                      name="paymentAccountNumber"
+                      placeholder={
+                        paymentMethod === "BANK_TRANSFER"
+                          ? "Masukkan nomor rekening"
+                          : "Masukkan nomor e-wallet"
+                      }
+                      required
+                      type="text"
+                    />
+                  </label>
+                )}
               </div>
               <fieldset>
                 <legend className="mb-2 text-sm font-medium text-slate-600">
