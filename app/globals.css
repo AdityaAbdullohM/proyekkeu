@@ -395,7 +395,7 @@ button:disabled {
   backdrop-filter: blur(14px);
 }
 
-.aurora-brand-logo { display: block; width: auto; height: 2.55rem; object-fit: contain; filter: drop-shadow(0 0 12px rgb(34 211 238 / 0.12)); }
+.aurora-brand-logo { display: block; width: auto; max-width: 100%; height: 2.55rem; margin: 0 auto 1.15rem; object-fit: contain; filter: drop-shadow(0 0 12px rgb(34 211 238 / 0.12)); }
 
 .aurora-login-card {
   position: relative;

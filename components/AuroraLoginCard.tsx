@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { gsap } from "gsap";
-import { Eye, EyeOff, KeyRound, LoaderCircle, Mail } from "lucide-react";
+import { Eye, EyeOff, LoaderCircle, Mail } from "lucide-react";
 import Link from "next/link";
 import { AuroraBackground, type AuroraMode } from "@/components/AuroraBackground";
 import { BrandLogo } from "@/components/brand-logo";
@@ -25,9 +25,9 @@ export function AuroraLoginCard({ authError }: { authError?: string }) {
   const [confirmationSent, setConfirmationSent] = useState(false);
   const [mode, setMode] = useState<AuroraMode>(authError ? "error" : "normal");
   const [message, setMessage] = useState(() => {
-    if (authError === "confirmation") return "That confirmation link is invalid or expired. Please sign up again.";
-    if (authError === "profile") return "Your account was confirmed, but the profile could not be prepared.";
-    return authError ? "Sign-in could not be completed. Please try again." : "";
+    if (authError === "confirmation") return "Tautan konfirmasi tidak valid atau sudah kedaluwarsa. Silakan daftar kembali.";
+    if (authError === "profile") return "Akun berhasil dikonfirmasi, tetapi profil belum dapat disiapkan.";
+    return authError ? "Proses masuk gagal. Silakan coba lagi." : "";
   });
   const [welcomeName, setWelcomeName] = useState("Aria");
   const cardRef = useRef<HTMLDivElement>(null);
@@ -104,11 +104,11 @@ export function AuroraLoginCard({ authError }: { authError?: string }) {
     event.preventDefault();
     const cleanEmail = email.trim();
     if (!EMAIL_PATTERN.test(cleanEmail)) {
-      showError("Enter a valid email address.");
+      showError("Masukkan alamat email yang valid.");
       return;
     }
     if (password.length < 6) {
-      showError("Password must be at least 6 characters.");
+      showError("Kata sandi harus terdiri dari minimal 6 karakter.");
       return;
     }
 
@@ -128,7 +128,7 @@ export function AuroraLoginCard({ authError }: { authError?: string }) {
 
         if (data.session) {
           const syncResponse = await fetch("/auth/session", { method: "POST" });
-          if (!syncResponse.ok) throw new Error("Unable to prepare your account.");
+          if (!syncResponse.ok) throw new Error("Akun Anda belum dapat disiapkan.");
           setWelcomeName(displayName(cleanEmail));
           setMode("success");
         } else {
@@ -145,12 +145,12 @@ export function AuroraLoginCard({ authError }: { authError?: string }) {
       if (error) throw error;
 
       const syncResponse = await fetch("/auth/session", { method: "POST" });
-      if (!syncResponse.ok) throw new Error("Unable to prepare your account.");
+      if (!syncResponse.ok) throw new Error("Akun Anda belum dapat disiapkan.");
 
       setWelcomeName(displayName(cleanEmail));
       setMode("success");
     } catch {
-      showError(isSignUp ? "Unable to create account. Please check your details and try again." : "Invalid credentials, try again.");
+      showError(isSignUp ? "Akun tidak dapat dibuat. Periksa data Anda lalu coba lagi." : "Email atau kata sandi salah. Silakan coba lagi.");
     }
   }
 
@@ -187,10 +187,6 @@ export function AuroraLoginCard({ authError }: { authError?: string }) {
       <AuroraBackground mode={mode} rootRef={backgroundRef} />
 
       <div className="aurora-content">
-        <div className="aurora-brand">
-          <BrandLogo className="aurora-brand-logo" />
-        </div>
-
         <section
           aria-labelledby="login-heading"
           className="aurora-login-card relative w-full max-w-[390px] overflow-hidden rounded-[1.65rem] border border-white/15 bg-slate-900/40 p-8 shadow-2xl backdrop-blur-xl"
@@ -199,22 +195,22 @@ export function AuroraLoginCard({ authError }: { authError?: string }) {
           {confirmationSent ? (
             <div className="aurora-confirmation">
               <div className="aurora-card-icon"><Mail size={18} strokeWidth={1.7} /></div>
-              <h1 id="login-heading">Check your email</h1>
+              <h1 id="login-heading">Periksa email Anda</h1>
               <p className="aurora-card-subtitle">
-                We sent a confirmation link to <strong>{email}</strong>. Open it to verify your account and finish signing up.
+                Tautan konfirmasi telah dikirim ke <strong>{email}</strong>. Buka tautan tersebut untuk memverifikasi akun dan menyelesaikan pendaftaran.
               </p>
               <button className="aurora-mode-toggle" onClick={switchAuthMode} type="button">
-                Back to sign in
+                Kembali ke halaman masuk
               </button>
             </div>
           ) : (
             <>
-          <div className="aurora-card-icon"><KeyRound size={18} strokeWidth={1.7} /></div>
-          <h1 id="login-heading">{isSignUp ? "Create your account" : "Welcome back"}</h1>
-          <p className="aurora-card-subtitle">{isSignUp ? "Start your journey under the aurora" : "Sign in to your account"}</p>
+          <BrandLogo className="aurora-brand-logo" />
+          <h1 id="login-heading">{isSignUp ? "Buat akun Anda" : "Selamat datang kembali"}</h1>
+          <p className="aurora-card-subtitle">{isSignUp ? "Mulai perjalanan Anda bersama RuangSaldo" : "Masuk ke akun Anda"}</p>
 
           <form className="aurora-form" noValidate onSubmit={handleSubmit}>
-            <label className="aurora-label" htmlFor="aurora-email">Email address</label>
+            <label className="aurora-label" htmlFor="aurora-email">Alamat email</label>
             <input
               autoComplete="email"
               className="aurora-input"
@@ -228,7 +224,7 @@ export function AuroraLoginCard({ authError }: { authError?: string }) {
             />
 
             <div className="aurora-password-label">
-              <label className="aurora-label" htmlFor="aurora-password">Password</label>
+              <label className="aurora-label" htmlFor="aurora-password">Kata sandi</label>
             </div>
             <div className="aurora-password-wrap">
               <input
@@ -244,7 +240,7 @@ export function AuroraLoginCard({ authError }: { authError?: string }) {
                 value={password}
               />
               <button
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-label={showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"}
                 className="aurora-password-toggle"
                 onClick={() => setShowPassword((visible) => !visible)}
                 type="button"
@@ -259,33 +255,33 @@ export function AuroraLoginCard({ authError }: { authError?: string }) {
 
             <button className="aurora-submit" disabled={mode === "loading"} type="submit">
               {mode === "loading" ? <LoaderCircle className="aurora-spinner" size={17} /> : null}
-              <span>{mode === "loading" ? (isSignUp ? "Creating account..." : "Signing in...") : (isSignUp ? "Create account" : "Sign in")}</span>
+              <span>{mode === "loading" ? (isSignUp ? "Membuat akun..." : "Sedang masuk...") : (isSignUp ? "Buat akun" : "Masuk")}</span>
               {mode !== "loading" ? <span aria-hidden="true" className="aurora-submit-arrow">&#8599;</span> : null}
             </button>
           </form>
 
-          <div className="aurora-divider"><span />or continue with<span /></div>
+          <div className="aurora-divider"><span />atau lanjutkan dengan<span /></div>
           <LoginButton className="aurora-google-button" />
 
           <p className="aurora-mode-prompt">
-            {isSignUp ? "Already have an account?" : "New to RuangSaldo?"}{" "}
+            {isSignUp ? "Sudah memiliki akun?" : "Belum menggunakan RuangSaldo?"}{" "}
             <button className="aurora-mode-toggle" disabled={mode === "loading"} onClick={switchAuthMode} type="button">
-              {isSignUp ? "Sign in" : "Create account"}
+              {isSignUp ? "Masuk" : "Buat akun"}
             </button>
           </p>
 
           <p className="aurora-terms">
-            By continuing, you agree to our <Link href="/terms">Terms</Link> and <Link href="/privacy">Privacy Policy</Link>.
+            Dengan melanjutkan, Anda menyetujui <Link href="/terms">Ketentuan Layanan</Link> dan <Link href="/privacy">Kebijakan Privasi</Link> kami.
           </p>
             </>
           )}
         </section>
 
         <div aria-live="polite" className="aurora-welcome" ref={welcomeRef}>
-          <span className="aurora-welcome-kicker">THE NIGHT IS YOURS</span>
-          <h2>Welcome to the sky, <span>{welcomeName}</span></h2>
-          <p>Your space is ready. Let your next chapter begin.</p>
-          <button className="aurora-replay" onClick={resetExperience} type="button">Run it again <span aria-hidden="true">&#8635;</span></button>
+          <span className="aurora-welcome-kicker">MALAM INI MILIKMU</span>
+          <h2>Selamat datang, <span>{welcomeName}</span></h2>
+          <p>Ruang Anda sudah siap. Mari mulai babak baru.</p>
+          <button className="aurora-replay" onClick={resetExperience} type="button">Ulangi <span aria-hidden="true">&#8635;</span></button>
         </div>
       </div>
     </main>
