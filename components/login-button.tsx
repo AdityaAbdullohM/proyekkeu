@@ -5,12 +5,15 @@ import { LoaderCircle } from "lucide-react";
 import { createClient } from "@/utils/supabase/client";
 import { Button } from "@/components/ui/button";
 
-export function LoginButton() {
+export function LoginButton({ className = "" }: { className?: string }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [pulse, setPulse] = useState(false);
 
   async function signIn() {
     setError("");
+    setPulse(true);
+    window.setTimeout(() => setPulse(false), 900);
     setLoading(true);
     try {
       const supabase = createClient();
@@ -31,7 +34,7 @@ export function LoginButton() {
     <div>
       <Button
         variant="outline"
-        className="h-11 w-full justify-center gap-3 rounded-lg px-4 font-medium shadow-sm transition-all active:scale-[0.99] disabled:cursor-wait"
+        className={`h-11 w-full justify-center gap-3 rounded-lg px-4 font-medium shadow-sm transition-all active:scale-[0.99] disabled:cursor-wait ${pulse ? "login-aurora-pulse" : ""} ${className}`}
         disabled={loading}
         onClick={signIn}
         type="button"

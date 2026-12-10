@@ -57,6 +57,141 @@ textarea:focus {
 
 main { isolation: isolate; }
 
+.login-aurora {
+  background-color: #050914;
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 53%, rgb(99 228 225 / 0.05) 54%, transparent 56%, rgb(177 105 255 / 0.07) 58%, transparent 61%),
+    radial-gradient(ellipse at 50% 72%, rgb(35 125 148 / 0.22), transparent 40%);
+}
+
+.login-aurora::before,
+.login-aurora::after {
+  position: absolute;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+
+.login-aurora::before {
+  inset: -18% -12%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 2%, rgb(98 246 236 / 0.15) 2.7%, transparent 4.3%, rgb(172 101 255 / 0.28) 6%, transparent 7.6%, transparent 10%),
+    linear-gradient(180deg, transparent 26%, rgb(116 61 194 / 0.35) 39%, rgb(182 112 242 / 0.72) 46%, rgb(79 241 223 / 0.74) 52%, rgb(22 79 105 / 0.2) 59%, transparent 72%),
+    radial-gradient(ellipse at 50% 50%, rgb(67 214 231 / 0.58), transparent 42%),
+    radial-gradient(ellipse at 50% 40%, rgb(192 97 255 / 0.52), transparent 39%);
+  background-size: 180% 140%, 140% 130%, 155% 155%, 135% 145%;
+  background-position: 0% 50%, 0% 50%, 50% 50%, 50% 50%;
+  filter: blur(30px) saturate(1.25);
+  opacity: 0.76;
+  transform-origin: center;
+  animation: aurora-drift 22s ease-in-out infinite alternate;
+}
+
+.login-aurora::after {
+  inset: 39% -4% 25%;
+  background: linear-gradient(180deg, rgb(100 131 151 / 0.82), rgb(24 42 64 / 0.96) 65%, rgb(5 9 20 / 0.2));
+  clip-path: polygon(0 35%, 3% 32%, 5% 39%, 8% 24%, 10% 31%, 13% 14%, 16% 37%, 19% 28%, 22% 34%, 25% 9%, 28% 31%, 31% 26%, 34% 41%, 37% 17%, 40% 33%, 43% 28%, 46% 7%, 49% 30%, 52% 25%, 55% 38%, 58% 18%, 61% 33%, 64% 10%, 67% 36%, 70% 29%, 73% 38%, 76% 13%, 79% 32%, 82% 26%, 85% 40%, 88% 12%, 91% 34%, 94% 24%, 97% 38%, 100% 28%, 100% 65%, 0 65%);
+  opacity: 0.52;
+  filter: blur(1px) drop-shadow(0 6px 16px rgb(59 225 226 / 0.3));
+  animation: mountain-drift 13s ease-in-out infinite alternate;
+}
+
+@keyframes aurora-drift {
+  0% {
+    background-position: 0% 52%, 0% 48%, 48% 50%, 55% 45%;
+    transform: translate3d(-1%, -1%, 0) scale(1);
+    filter: blur(30px) saturate(1.2);
+  }
+  50% {
+    background-position: 45% 48%, 30% 53%, 53% 47%, 46% 52%;
+    transform: translate3d(1%, 1%, 0) scale(1.025);
+    filter: blur(34px) saturate(1.35);
+  }
+  100% {
+    background-position: 100% 50%, 65% 46%, 47% 52%, 58% 48%;
+    transform: translate3d(-.5%, 1%, 0) scale(1.01);
+    filter: blur(31px) saturate(1.25);
+  }
+}
+
+@keyframes mountain-drift {
+  from { transform: translate3d(-.5%, 0, 0) scaleY(.98); }
+  to { transform: translate3d(.5%, 2px, 0) scaleY(1.02); }
+}
+
+.login-card {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  background-color: #0b1322;
+  background-image:
+    radial-gradient(ellipse at 20% 18%, rgb(150 86 255 / 0.58), transparent 42%),
+    radial-gradient(ellipse at 82% 44%, rgb(40 224 211 / 0.48), transparent 45%),
+    radial-gradient(ellipse at 46% 100%, rgb(74 119 255 / 0.38), transparent 48%),
+    linear-gradient(120deg, #0c1422, #142235 48%, #101828);
+  background-size: 160% 170%, 170% 160%, 150% 180%, 100% 100%;
+  background-position: 0% 0%, 100% 100%, 40% 100%, center;
+  backdrop-filter: blur(20px) saturate(1.15);
+  -webkit-backdrop-filter: blur(20px) saturate(1.15);
+  animation: login-card-float 9s ease-in-out infinite, login-card-aurora 18s ease-in-out infinite alternate;
+  box-shadow: 0 24px 80px -48px rgb(24 50 35 / 0.5), 0 0 38px rgb(99 228 225 / 0.08);
+}
+
+.login-card::before {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 20%, rgb(255 255 255 / 0.4) 45%, rgb(137 241 234 / 0.1) 52%, transparent 76%);
+  background-size: 220% 100%;
+  content: "";
+  pointer-events: none;
+  animation: card-glint 11s ease-in-out infinite;
+}
+
+.login-card > section {
+  position: relative;
+  z-index: 1;
+}
+
+.login-card-panel {
+  backdrop-filter: blur(16px) saturate(1.12);
+  -webkit-backdrop-filter: blur(16px) saturate(1.12);
+}
+
+.login-card-story {
+  background: linear-gradient(145deg, rgb(241 245 249 / 0.82), rgb(226 242 241 / 0.68));
+}
+
+.login-card-form {
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.91), rgb(236 247 249 / 0.79));
+}
+
+@keyframes login-card-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes login-card-aurora {
+  0% { background-position: 0% 0%, 100% 100%, 40% 100%, center; }
+  50% { background-position: 48% 35%, 45% 45%, 70% 10%, center; }
+  100% { background-position: 100% 85%, 0% 0%, 15% 45%, center; }
+}
+
+@keyframes card-glint {
+  0%, 20% { background-position: 120% 0; }
+  65%, 100% { background-position: -120% 0; }
+}
+
+.login-aurora-pulse {
+  animation: aurora-pulse 900ms ease-out;
+}
+
+@keyframes aurora-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(91 236 222 / 0.55); }
+  65% { box-shadow: 0 0 0 12px rgb(91 236 222 / 0.08), 0 0 28px rgb(176 105 255 / 0.42); }
+  100% { box-shadow: 0 0 0 20px transparent, 0 0 0 rgb(176 105 255 / 0); }
+}
+
 button:disabled {
   cursor: not-allowed;
   opacity: 0.6;
@@ -94,5 +229,362 @@ button:disabled {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* Cinematic sign-in experience */
+.aurora-login {
+  position: relative;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: hidden;
+  place-items: center;
+  isolation: isolate;
+  background: #040711;
+  color: #f8fafc;
+}
+
+.aurora-scene,
+.aurora-scene::after,
+.aurora-sky-glow,
+.aurora-curtain,
+.aurora-horizon-glow,
+.aurora-landscape,
+.aurora-grain {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.aurora-scene {
+  z-index: -1;
+  overflow: hidden;
+  transform-origin: 50% 58%;
+  background:
+    radial-gradient(ellipse at 50% 52%, rgb(11 40 61 / 0.48), transparent 52%),
+    linear-gradient(180deg, #040711 0%, #07101d 45%, #07121d 70%, #040711 100%);
+  will-change: transform, filter;
+}
+
+.aurora-scene::after {
+  content: "";
+  background: linear-gradient(180deg, rgb(4 7 17 / 0.18), transparent 42%, rgb(4 7 17 / 0.28));
+}
+
+.aurora-sky-glow {
+  inset: -20% -10% 30%;
+  background:
+    radial-gradient(ellipse at 22% 42%, rgb(34 211 238 / 0.28), transparent 35%),
+    radial-gradient(ellipse at 52% 35%, rgb(168 85 247 / 0.3), transparent 42%),
+    radial-gradient(ellipse at 78% 38%, rgb(236 72 153 / 0.19), transparent 34%);
+  filter: blur(56px);
+  animation: sky-breathe 18s ease-in-out infinite alternate;
+}
+
+.aurora-curtain {
+  inset: -22% -8% 27%;
+  width: 116%;
+  height: 88%;
+  opacity: 0.65;
+  mix-blend-mode: screen;
+  filter: blur(20px) saturate(1.25);
+  transform-origin: 50% 0;
+  mask-image: linear-gradient(180deg, transparent 0%, #000 20%, #000 67%, transparent 100%);
+  will-change: transform, background-position;
+}
+
+.aurora-curtain-one {
+  background:
+    repeating-linear-gradient(91deg, transparent 0 2.5%, rgb(34 211 238 / 0.3) 3%, transparent 4.5%, rgb(52 211 153 / 0.25) 6.5%, transparent 8.5%),
+    linear-gradient(180deg, transparent 25%, rgb(34 211 238 / 0.18) 53%, rgb(52 211 153 / 0.22) 62%, transparent 78%);
+  background-size: 160% 100%, 100% 100%;
+  animation: curtain-flow-one 20s ease-in-out infinite alternate;
+}
+
+.aurora-curtain-two {
+  inset: -30% -12% 31%;
+  opacity: 0.58;
+  background:
+    repeating-linear-gradient(88deg, transparent 0 4%, rgb(168 85 247 / 0.31) 5.5%, transparent 7%, rgb(236 72 153 / 0.18) 9%, transparent 11%),
+    linear-gradient(180deg, transparent 22%, rgb(168 85 247 / 0.25) 48%, rgb(236 72 153 / 0.18) 60%, transparent 77%);
+  background-size: 175% 100%, 100% 100%;
+  animation: curtain-flow-two 26s ease-in-out infinite alternate;
+}
+
+.aurora-curtain-three {
+  inset: -24% -14% 33%;
+  opacity: 0.5;
+  filter: blur(34px) saturate(1.3);
+  background:
+    repeating-linear-gradient(94deg, transparent 0 6%, rgb(52 211 153 / 0.26) 7%, transparent 9%, rgb(34 211 238 / 0.22) 11%, transparent 14%),
+    radial-gradient(ellipse at 50% 68%, rgb(34 211 238 / 0.23), transparent 50%);
+  background-size: 190% 100%, 130% 100%;
+  animation: curtain-flow-three 31s ease-in-out infinite alternate;
+}
+
+.aurora-horizon-glow {
+  inset: 42% -10% 34%;
+  background: linear-gradient(180deg, transparent, rgb(34 211 238 / 0.18) 42%, rgb(168 85 247 / 0.2) 56%, transparent);
+  filter: blur(30px);
+  animation: horizon-pulse 9s ease-in-out infinite alternate;
+}
+
+.aurora-landscape {
+  top: auto;
+  bottom: -1px;
+  width: 100%;
+  height: 83%;
+  overflow: visible;
+  filter: drop-shadow(0 -10px 24px rgb(34 211 238 / 0.12));
+}
+
+.aurora-mountain-back,
+.aurora-mountain-middle,
+.aurora-mountain-front,
+.aurora-water-glow,
+.aurora-water-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: landscape-drift 15s ease-in-out infinite alternate;
+}
+
+.aurora-mountain-middle { animation-duration: 18s; animation-direction: alternate-reverse; }
+.aurora-mountain-front { animation-duration: 13s; }
+.aurora-water-glow { animation: water-shimmer 8s ease-in-out infinite alternate; }
+.aurora-water-ripple { animation: water-shimmer 11s ease-in-out infinite alternate-reverse; }
+
+.aurora-grain {
+  opacity: 0.14;
+  background-image: radial-gradient(rgb(255 255 255 / 0.8) 0.55px, transparent 0.7px);
+  background-size: 4px 4px;
+  mask-image: linear-gradient(180deg, #000, transparent 78%);
+}
+
+.aurora-content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100svh;
+  width: 100%;
+  place-items: center;
+  padding: 5.5rem 1.25rem 3rem;
+}
+
+.aurora-brand {
+  position: absolute;
+  top: clamp(1.25rem, 4vh, 2.5rem);
+  left: clamp(1.25rem, 5vw, 4.5rem);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: rgb(226 232 240 / 0.72);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.2em;
+}
+
+.aurora-card-icon {
+  display: grid;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.035));
+  color: #a5f3fc;
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.1), 0 4px 18px rgb(34 211 238 / 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.aurora-brand-logo { display: block; width: auto; height: 2.55rem; object-fit: contain; filter: drop-shadow(0 0 12px rgb(34 211 238 / 0.12)); }
+
+.aurora-login-card {
+  position: relative;
+  width: min(100%, 390px);
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.15);
+  border-radius: 1.65rem;
+  padding: clamp(1.55rem, 5vw, 2.15rem);
+  background:
+    radial-gradient(ellipse at 12% 4%, rgb(168 85 247 / 0.19), transparent 48%),
+    radial-gradient(ellipse at 100% 48%, rgb(34 211 238 / 0.12), transparent 42%),
+    linear-gradient(145deg, rgb(15 23 42 / 0.74), rgb(8 15 30 / 0.59));
+  box-shadow: 0 32px 100px rgb(0 0 0 / 0.4), 0 0 55px rgb(34 211 238 / 0.09), inset 0 1px rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(28px) saturate(1.35);
+  -webkit-backdrop-filter: blur(28px) saturate(1.35);
+  transform-origin: 50% 60%;
+  will-change: transform, opacity, filter;
+}
+
+.aurora-login-card::before {
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  background: linear-gradient(120deg, transparent 15%, rgb(255 255 255 / 0.12) 42%, rgb(34 211 238 / 0.16) 53%, transparent 78%);
+  background-size: 220% 100%;
+  content: "";
+  pointer-events: none;
+  animation: card-glass-glint 12s ease-in-out infinite;
+}
+
+.aurora-login-card > * { position: relative; z-index: 1; }
+
+.aurora-card-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0 auto 1.05rem;
+  border-radius: 0.9rem;
+}
+
+.aurora-login-card h1 {
+  margin: 0;
+  color: #f8fafc;
+  text-align: center;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.aurora-card-subtitle {
+  margin: 0.38rem 0 1.7rem;
+  color: rgb(203 213 225 / 0.72);
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.aurora-form { display: grid; gap: 0.55rem; }
+.aurora-label { color: rgb(226 232 240 / 0.82); font-size: 0.73rem; font-weight: 550; }
+.aurora-password-label { display: flex; align-items: center; justify-content: space-between; margin-top: 0.45rem; }
+
+.aurora-input {
+  width: 100%;
+  height: 2.9rem;
+  border: 1px solid rgb(148 163 184 / 0.2);
+  border-radius: 0.8rem;
+  padding: 0 0.9rem;
+  background: rgb(2 6 18 / 0.56);
+  color: #f8fafc;
+  font-size: 0.8rem;
+  outline: none;
+  transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease;
+}
+
+.aurora-input::placeholder { color: rgb(148 163 184 / 0.55); }
+.aurora-input:hover { border-color: rgb(148 163 184 / 0.35); }
+.aurora-input:focus { border-color: rgb(34 211 238 / 0.65); background: rgb(2 6 18 / 0.78); box-shadow: 0 0 0 3px rgb(34 211 238 / 0.12), 0 0 22px rgb(34 211 238 / 0.08); }
+
+.aurora-password-wrap { position: relative; }
+.aurora-password-input { padding-right: 2.8rem; }
+.aurora-password-toggle { position: absolute; inset: 0 0.65rem 0 auto; display: grid; place-items: center; border: 0; background: transparent; color: rgb(148 163 184 / 0.75); cursor: pointer; }
+.aurora-password-toggle:hover { color: #a5f3fc; }
+.aurora-password-toggle:focus-visible { outline: 2px solid #67e8f9; outline-offset: -4px; border-radius: 0.5rem; }
+
+.aurora-error-slot { min-height: 1.35rem; padding-top: 0.2rem; }
+.aurora-error-message { margin: 0; color: #fda4af; font-size: 0.72rem; line-height: 1.35rem; }
+
+.aurora-submit {
+  display: flex;
+  width: 100%;
+  min-height: 2.9rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 1px solid rgb(255 255 255 / 0.24);
+  border-radius: 999px;
+  background: linear-gradient(105deg, rgb(34 211 238 / 0.88), rgb(52 211 153 / 0.83) 48%, rgb(168 85 247 / 0.88));
+  color: #06111c;
+  font-size: 0.82rem;
+  font-weight: 700;
+  box-shadow: 0 8px 28px rgb(34 211 238 / 0.17), inset 0 1px rgb(255 255 255 / 0.35);
+  cursor: pointer;
+  transition: transform 180ms ease, filter 180ms ease, box-shadow 180ms ease;
+}
+
+.aurora-submit:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.12); box-shadow: 0 10px 36px rgb(34 211 238 / 0.3), inset 0 1px rgb(255 255 255 / 0.42); }
+.aurora-submit:active:not(:disabled) { transform: translateY(0) scale(0.99); }
+.aurora-submit:focus-visible { outline: 2px solid #a5f3fc; outline-offset: 3px; }
+.aurora-submit:disabled { cursor: wait; opacity: 0.8; }
+.aurora-submit-arrow { margin-left: 0.2rem; font-size: 1rem; }
+.aurora-spinner { animation: aurora-spin 850ms linear infinite; }
+
+.aurora-divider { display: flex; align-items: center; gap: 0.7rem; margin: 1.15rem 0 0.85rem; color: rgb(148 163 184 / 0.68); font-size: 0.66rem; white-space: nowrap; }
+.aurora-divider span { height: 1px; flex: 1; background: rgb(148 163 184 / 0.18); }
+
+.aurora-google-button {
+  border-color: rgb(255 255 255 / 0.15) !important;
+  background: rgb(255 255 255 / 0.045) !important;
+  color: rgb(241 245 249 / 0.9) !important;
+  box-shadow: none !important;
+}
+.aurora-google-button:hover { border-color: rgb(255 255 255 / 0.28) !important; background: rgb(255 255 255 / 0.09) !important; }
+.aurora-google-button span { background: rgb(255 255 255 / 0.94) !important; }
+
+.aurora-terms { margin: 1.15rem 0 0; color: rgb(148 163 184 / 0.62); text-align: center; font-size: 0.63rem; line-height: 1.5; }
+.aurora-terms a { color: rgb(203 213 225 / 0.86); text-decoration: underline; text-decoration-color: rgb(203 213 225 / 0.3); text-underline-offset: 3px; }
+.aurora-terms a:hover { color: #a5f3fc; }
+.aurora-mode-prompt { margin: 1rem 0 0; color: rgb(203 213 225 / 0.68); text-align: center; font-size: 0.72rem; }
+.aurora-mode-toggle { border: 0; padding: 0; background: transparent; color: #a5f3fc; font: inherit; font-weight: 650; cursor: pointer; }
+.aurora-mode-toggle:hover { color: white; text-decoration: underline; text-underline-offset: 3px; }
+.aurora-mode-toggle:disabled { cursor: wait; opacity: 0.55; }
+.aurora-confirmation { text-align: center; }
+.aurora-confirmation .aurora-card-subtitle { margin-bottom: 1.4rem; line-height: 1.65; }
+.aurora-confirmation .aurora-card-subtitle strong { color: #e2e8f0; overflow-wrap: anywhere; }
+
+.aurora-welcome { position: absolute; z-index: 2; width: min(90vw, 660px); text-align: center; visibility: hidden; opacity: 0; }
+.aurora-welcome-kicker { color: #a5f3fc; font-size: 0.68rem; font-weight: 650; letter-spacing: 0.28em; }
+.aurora-welcome h2 { margin: 0.8rem 0 0.55rem; color: white; font-size: clamp(1.8rem, 5vw, 3.15rem); font-weight: 650; letter-spacing: -0.05em; text-shadow: 0 0 40px rgb(34 211 238 / 0.32); }
+.aurora-welcome h2 span { color: #a5f3fc; }
+.aurora-welcome p { margin: 0; color: rgb(226 232 240 / 0.75); font-size: 0.9rem; }
+.aurora-replay { margin-top: 1.5rem; border: 1px solid rgb(255 255 255 / 0.25); border-radius: 999px; padding: 0.65rem 1rem; background: rgb(15 23 42 / 0.42); color: white; font-size: 0.75rem; cursor: pointer; backdrop-filter: blur(14px); transition: border-color 160ms ease, background 160ms ease; }
+.aurora-replay:hover { border-color: rgb(103 232 249 / 0.7); background: rgb(34 211 238 / 0.12); }
+.aurora-replay span { margin-left: 0.3rem; color: #a5f3fc; }
+
+.aurora-scene-error .aurora-curtain { animation-duration: 1.3s !important; }
+.aurora-scene-error { animation: aurora-error-flash 850ms ease-out; }
+.aurora-scene-success .aurora-curtain { animation-duration: 5s !important; opacity: 0.95; }
+.aurora-scene-success .aurora-mountain { animation-duration: 4.5s; }
+.aurora-scene-success .aurora-horizon-glow { opacity: 1.6; }
+.aurora-scene-loading .aurora-curtain { animation-duration: 12s; }
+
+@keyframes curtain-flow-one {
+  from { background-position: 0% 50%, 50% 50%; transform: translate3d(-1%, 0, 0) skewX(-3deg) scaleX(1); }
+  to { background-position: 100% 50%, 50% 60%; transform: translate3d(1%, 1%, 0) skewX(3deg) scaleX(1.04); }
+}
+
+@keyframes curtain-flow-two {
+  from { background-position: 100% 50%, 50% 40%; transform: translate3d(1%, -1%, 0) skewX(4deg) scaleX(1.04); }
+  to { background-position: 0% 50%, 50% 60%; transform: translate3d(-1%, 1%, 0) skewX(-4deg) scaleX(1); }
+}
+
+@keyframes curtain-flow-three {
+  from { background-position: 0% 48%, 35% 45%; transform: translate3d(1%, 1%, 0) skewX(-2deg) scaleX(1); }
+  to { background-position: 100% 52%, 65% 55%; transform: translate3d(-1%, -1%, 0) skewX(2deg) scaleX(1.06); }
+}
+
+@keyframes landscape-drift { from { transform: translateX(-0.7%) translateY(1px); } to { transform: translateX(0.7%) translateY(-2px); } }
+@keyframes water-shimmer { from { opacity: 0.32; transform: translateY(0) scaleX(0.98); } to { opacity: 0.72; transform: translateY(-5px) scaleX(1.02); } }
+@keyframes horizon-pulse { from { opacity: 0.52; transform: scaleX(0.92); } to { opacity: 0.9; transform: scaleX(1.06); } }
+@keyframes sky-breathe { from { transform: translate3d(-1%, 0, 0) scale(1); } to { transform: translate3d(1%, 2%, 0) scale(1.08); } }
+@keyframes card-glass-glint { 0%, 18% { background-position: 130% 0; } 68%, 100% { background-position: -130% 0; } }
+@keyframes aurora-error-flash { 0%, 100% { filter: none; } 20%, 45% { filter: saturate(0.7) hue-rotate(290deg) brightness(0.75); } }
+@keyframes aurora-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 480px) {
+  .aurora-content { padding-inline: 1rem; }
+  .aurora-brand { top: 1rem; left: 1rem; }
+  .aurora-login-card { border-radius: 1.4rem; }
+  .aurora-landscape { height: 74%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora-scene,
+  .aurora-curtain,
+  .aurora-sky-glow,
+  .aurora-horizon-glow,
+  .aurora-mountain,
+  .aurora-water-glow,
+  .aurora-water-ripple,
+  .aurora-login-card::before,
+  .aurora-spinner {
+    animation: none !important;
   }
 }

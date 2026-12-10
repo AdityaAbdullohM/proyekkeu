@@ -229,7 +229,7 @@ export default async function DashboardPage({
     <main className="mx-auto min-h-screen max-w-7xl px-4 pb-24 pt-4 sm:px-8 sm:pb-16 sm:pt-6">
       <header className="motion-in mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200 bg-white px-3 py-3 shadow-sm sm:mb-7 sm:px-5">
         <Link className="flex min-w-0 items-center gap-2 sm:gap-2.5" href="/dashboard">
-          <BrandLogo className="h-10 w-auto rounded-md bg-zinc-950 p-1" />
+          <BrandLogo className="h-20 w-auto object-contain" />
           <span className="hidden text-[11px] text-zinc-500 sm:block">
           
           </span>
