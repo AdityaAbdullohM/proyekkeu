@@ -61,24 +61,22 @@ export default async function GroupPage({
   const qrisExpenses = group.expenses.filter(
     (expense) => Boolean(expense.qrisImagePath),
   );
-  const qrisImageUrls = new Map<string, string>();
-  if (qrisExpenses.length > 0) {
+  const proofSplits = group.expenses.flatMap((expense) => expense.splits.filter((split) => Boolean(split.paymentProofPath)));
+  const signedFileUrls = new Map<string, string>();
+  if (qrisExpenses.length > 0 || proofSplits.length > 0) {
     const supabase = await createSupabaseClient();
     const signedImages = await Promise.all(
-      qrisExpenses.map(async (expense) => {
-        const imagePath = expense.qrisImagePath;
-        if (!imagePath) {
-          return [expense.id, null] as const;
-        }
+      [...qrisExpenses.map((expense) => ({ key: expense.id, path: expense.qrisImagePath! })),
+        ...proofSplits.map((split) => ({ key: split.id, path: split.paymentProofPath! }))].map(async ({ key, path }) => {
         const { data, error } = await supabase.storage
           .from("group-payment-qr")
-          .createSignedUrl(imagePath, 3600);
+          .createSignedUrl(path, 3600);
         if (error) throw new Error(`Unable to sign group payment QR image: ${error.message}`);
-        return [expense.id, data.signedUrl] as const;
+        return [key, data.signedUrl] as const;
       }),
     );
-    for (const [expenseId, imageUrl] of signedImages) {
-      if (imageUrl) qrisImageUrls.set(expenseId, imageUrl);
+    for (const [fileId, imageUrl] of signedImages) {
+      signedFileUrls.set(fileId, imageUrl);
     }
   }
 
@@ -88,20 +86,26 @@ export default async function GroupPage({
     totalAmount: expense.totalAmount.toNumber(),
     date: expense.date.toISOString(),
     paidByName: expense.paidBy.name ?? expense.paidBy.email,
+    paidById: expense.paidBy.id,
     splitType: expense.splitType,
     paymentMethod: expense.paymentMethod,
+    bankName: expense.bankName,
     paymentAccountNumber: expense.paymentAccountNumber,
-    qrisImageUrl: qrisImageUrls.get(expense.id) ?? null,
+    qrisImageUrl: signedFileUrls.get(expense.id) ?? null,
     splits: expense.splits.map((split) => ({
       id: split.id,
+      userId: split.user.id,
       userName: split.user.name ?? split.user.email,
       amountOwed: split.amountOwed.toNumber(),
+      isSettled: split.isSettled,
+      paymentPending: split.paymentPending,
+      paymentProofUrl: signedFileUrls.get(split.id) ?? null,
     })),
   }));
 
   return (
-    <main className="mx-auto min-h-screen max-w-6xl px-5 pb-16 pt-6 sm:px-8">
-      <header className="motion-in mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white/85 px-4 py-3 shadow-card backdrop-blur sm:px-5">
+      <main className="mx-auto min-h-screen max-w-6xl px-5 pb-16 pt-6 sm:px-8">
+      <header className="motion-in mb-8 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-200/80 bg-white/90 px-4 py-3 shadow-card backdrop-blur sm:px-5">
         <Link
           className="inline-flex items-center gap-2 text-sm text-zinc-600 hover:text-zinc-950"
           href="/dashboard"
@@ -111,28 +115,30 @@ export default async function GroupPage({
         <SignOutButton />
       </header>
 
-      <section className="motion-in motion-delay-1 mb-7 rounded-3xl border border-emerald-100 bg-gradient-to-br from-white/95 to-emerald-50/70 p-6 shadow-card sm:p-8">
+      <section className="motion-in motion-delay-1 relative mb-7 overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-cyan-50 p-6 shadow-card sm:p-8">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-20 h-64 w-64 rounded-full bg-teal-200/30 blur-3xl" />
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
           <div>
-            <p className="mb-2 text-xs font-medium uppercase tracking-[0.12em] text-zinc-500">
-              Grup patungan
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-emerald-700">
+              Ruang bersama
             </p>
             <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
               {group.name}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm text-zinc-500">
-              {group.description || "Lihat pengeluaran bersama dan selesaikan saldo antaranggota."}
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600">
+              {group.description || "Pengeluaran, pembagian, dan saldo anggota dalam satu tempat."}
             </p>
-            <div className="mt-4 flex flex-wrap gap-5 text-sm text-zinc-600">
-              <span className="inline-flex items-center gap-1.5">
-                <UsersRound size={15} /> {group.members.length} anggota
+            <div className="mt-5 flex flex-wrap gap-2 text-sm text-zinc-700">
+              <span className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-3 py-1.5 shadow-sm">
+                <UsersRound className="text-violet-600" size={15} /> {group.members.length} anggota
               </span>
-              <span className="tabular-nums">
+              <span className="inline-flex items-center gap-2 rounded-full border border-cyan-100 bg-white/80 px-3 py-1.5 shadow-sm tabular-nums">
+                <span className="h-2 w-2 rounded-full bg-cyan-500" />
                 {formatIDR(totalExpenseCents / 100)} total pengeluaran
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-xl border border-emerald-100 bg-white/90 px-3 py-2.5 shadow-sm">
+          <div className="motion-card flex items-center gap-3 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2.5 shadow-sm transition hover:-translate-y-0.5">
             <div>
               <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
                 Kode undangan
@@ -146,10 +152,29 @@ export default async function GroupPage({
         </div>
       </section>
 
-      <section className="mb-7 grid gap-5 lg:grid-cols-12">
-        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-5">
+      <section className="motion-in motion-delay-2 mb-7 grid gap-3 sm:grid-cols-3">
+        <article className="motion-card rounded-2xl border border-cyan-200/70 bg-cyan-50/70 p-4 shadow-sm transition sm:p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-cyan-800">Total pengeluaran</p>
+          <p className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 tabular-nums">{formatIDR(totalExpenseCents / 100)}</p>
+          <p className="mt-1 text-xs text-cyan-900/70">Dari semua catatan grup</p>
+        </article>
+        <article className="motion-card rounded-2xl border border-violet-200/70 bg-violet-50/70 p-4 shadow-sm transition sm:p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-800">Anggota</p>
+          <p className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 tabular-nums">{group.members.length} orang</p>
+          <p className="mt-1 text-xs text-violet-900/70">Berbagi catatan di grup ini</p>
+        </article>
+        <article className="motion-card rounded-2xl border border-rose-200/70 bg-rose-50/70 p-4 shadow-sm transition sm:p-5">
+          <p className="text-xs font-semibold uppercase tracking-wide text-rose-800">Pembayaran tertunda</p>
+          <p className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 tabular-nums">{transfers.length} transfer</p>
+          <p className="mt-1 text-xs text-rose-900/70">{transfers.length ? "Bisa dibayar penuh atau sebagian" : group.expenses.length ? "Tidak ada utang tersisa dari pembagian saat ini" : "Belum ada pengeluaran untuk dihitung"}</p>
+        </article>
+      </section>
+
+      <section className="motion-in motion-delay-2 mb-7 grid gap-5 lg:grid-cols-12">
+        <article className="motion-card rounded-2xl border border-rose-200/70 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-5">
           <div className="mb-4">
-            <h2 className="text-base font-semibold text-zinc-900">
+            <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-rose-100 text-rose-700">↗</span>
               Penyelesaian utang
             </h2>
             <p className="mt-1 text-sm text-zinc-500">
@@ -191,15 +216,18 @@ export default async function GroupPage({
             </ul>
           ) : (
             <p className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-              Saldo grup sudah seimbang. Tidak ada utang yang perlu dibayar.
+              {group.expenses.length === 0
+                ? "Belum ada pengeluaran grup, jadi belum ada saldo yang perlu diselesaikan."
+                : "Tidak ada utang tersisa dari pembagian pengeluaran saat ini."}
             </p>
           )}
         </article>
 
-        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
+        <article className="motion-card rounded-2xl border border-cyan-200/70 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-7">
           <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
             <div>
-              <h2 className="text-base font-semibold text-zinc-900">
+              <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
+                <span className="grid h-8 w-8 place-items-center rounded-xl bg-cyan-100 text-cyan-800">Rp</span>
                 Pengeluaran grup
               </h2>
               <p className="mt-1 text-sm text-zinc-500">
@@ -208,13 +236,14 @@ export default async function GroupPage({
             </div>
             <AddGroupExpense groupId={group.id} members={memberOptions} />
           </div>
-          <GroupExpenseList expenses={expenseRows} />
+          <GroupExpenseList expenses={expenseRows} currentUserId={user.id} />
         </article>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-12">
-        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-7">
-          <h2 className="mb-4 text-base font-semibold text-zinc-900">
+      <section className="motion-in motion-delay-3 grid gap-5 lg:grid-cols-12">
+        <article className="motion-card rounded-2xl border border-violet-200/70 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-7">
+          <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-zinc-900">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-violet-100 text-violet-700"><UsersRound size={16} /></span>
             Anggota grup
           </h2>
           <ul className="grid gap-x-6 sm:grid-cols-2">
@@ -236,9 +265,9 @@ export default async function GroupPage({
           </ul>
         </article>
 
-        <article className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card sm:p-6 lg:col-span-5">
+        <article className="motion-card rounded-2xl border border-amber-200/70 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-5">
           <div className="mb-4 flex items-center gap-2">
-            <CalendarDays className="text-zinc-500" size={16} />
+            <CalendarDays className="text-amber-600" size={16} />
             <h2 className="text-base font-semibold text-zinc-900">
               Pelunasan terbaru
             </h2>

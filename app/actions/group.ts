@@ -2,6 +2,7 @@
 
 import { randomInt, randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { after } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth";
@@ -11,6 +12,7 @@ import { decimalToCents } from "@/lib/format";
 import { getGroupTransfers } from "@/lib/groups";
 import { prisma } from "@/lib/prisma";
 import { createClient } from "@/utils/supabase/server";
+import { INDONESIAN_BANKS } from "@/lib/indonesian-banks";
 
 const groupSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -130,6 +132,7 @@ const expenseSchema = z.object({
   totalAmount: amountSchema,
   splitType: z.enum(["EQUAL", "EXACT"]),
   paymentMethod: z.enum(["CASH", "BANK_TRANSFER", "DANA", "SHOPEEPAY", "QRIS", "OTHER"]),
+  bankName: z.string().optional(),
   paymentAccountNumber: z.string().trim().max(64).optional(),
   participantIds: z.array(z.string().uuid()).min(1),
   date: z.coerce.date(),
@@ -144,6 +147,9 @@ const expenseSchema = z.object({
       message: "Masukkan nomor rekening yang valid.",
       path: ["paymentAccountNumber"],
     });
+  }
+  if (data.paymentMethod === "BANK_TRANSFER" && !(INDONESIAN_BANKS as readonly string[]).includes(data.bankName ?? "")) {
+    context.addIssue({ code: z.ZodIssueCode.custom, message: "Pilih nama bank.", path: ["bankName"] });
   }
   if (
     (data.paymentMethod === "DANA" || data.paymentMethod === "SHOPEEPAY") &&
@@ -172,6 +178,7 @@ export async function addGroupExpense(
     totalAmount: formData.get("totalAmount"),
     splitType: formData.get("splitType"),
     paymentMethod: formData.get("paymentMethod") || "CASH",
+    bankName: formData.get("bankName") ?? undefined,
     paymentAccountNumber: formData.get("paymentAccountNumber") ?? undefined,
     participantIds,
     date: formData.get("date") || new Date(),
@@ -294,6 +301,7 @@ export async function addGroupExpense(
           totalAmount: decimalFromCents(toCents(parsed.data.totalAmount)),
           splitType: parsed.data.splitType,
           paymentMethod: parsed.data.paymentMethod,
+          bankName: parsed.data.paymentMethod === "BANK_TRANSFER" ? parsed.data.bankName : null,
           paymentAccountNumber:
             parsed.data.paymentMethod === "BANK_TRANSFER" ||
             parsed.data.paymentMethod === "DANA" ||
@@ -306,6 +314,7 @@ export async function addGroupExpense(
             create: shares.map((share) => ({
               userId: share.userId,
               amountOwed: decimalFromCents(share.amountCents),
+              isSettled: share.userId === user.id,
             })),
           },
         },
@@ -423,4 +432,176 @@ export async function settleDebt(formData: FormData) {
 
   revalidatePath(`/groups/${parsed.groupId}`);
   revalidatePath("/dashboard");
+}
+
+const splitPaymentSchema = z.object({ splitId: z.string().uuid() });
+
+export async function requestSplitPayment(formData: FormData) {
+  const parsed = splitPaymentSchema.safeParse({ splitId: formData.get("splitId") });
+  if (!parsed.success) throw new Error("Bagian pengeluaran tidak valid.");
+  const proof = formData.get("paymentProof");
+  if (!(proof instanceof File) || proof.size === 0) throw new Error("Unggah bukti pembayaran terlebih dahulu.");
+  if (!["image/png", "image/jpeg", "image/webp"].includes(proof.type) || proof.size > 5_000_000) {
+    throw new Error("Bukti harus berupa PNG, JPG, atau WebP maksimal 5 MB.");
+  }
+  const user = await requireUser();
+  const split = await prisma.expenseSplit.findUnique({
+    where: { id: parsed.data.splitId },
+    include: { expense: { select: { groupId: true, paidById: true } } },
+  });
+  if (!split || split.userId !== user.id || split.expense.paidById === user.id) {
+    throw new Error("Anda tidak dapat mengajukan pembayaran untuk bagian ini.");
+  }
+  if (split.isSettled || split.paymentPending) throw new Error("Pembayaran bagian ini sudah diajukan atau dikonfirmasi.");
+  const extension = proof.type === "image/png" ? "png" : proof.type === "image/jpeg" ? "jpg" : "webp";
+  const proofPath = `${split.expense.groupId}/proofs/${randomUUID()}.${extension}`;
+  const supabase = await createClient();
+  const { error: uploadError } = await supabase.storage.from("group-payment-qr").upload(proofPath, proof, {
+    cacheControl: "3600", contentType: proof.type, upsert: false,
+  });
+  if (uploadError) {
+    console.error("Failed to upload split payment proof", uploadError);
+    throw new Error("Bukti pembayaran gagal diunggah. Periksa konfigurasi penyimpanan grup lalu coba lagi.");
+  }
+  const updated = await prisma.expenseSplit.updateMany({
+    where: { id: split.id, isSettled: false, paymentPending: false },
+    data: { paymentPending: true, paymentProofPath: proofPath },
+  });
+  if (!updated.count) {
+    await supabase.storage.from("group-payment-qr").remove([proofPath]);
+    throw new Error("Status pembayaran sudah berubah. Muat ulang halaman.");
+  }
+  revalidatePath(`/groups/${split.expense.groupId}`);
+  revalidatePath("/dashboard");
+}
+
+export async function confirmSplitPayment(formData: FormData) {
+  const parsed = splitPaymentSchema.safeParse({ splitId: formData.get("splitId") });
+  if (!parsed.success) throw new Error("Bagian pengeluaran tidak valid.");
+  const user = await requireUser();
+
+  const groupId = await prisma.$transaction(async (tx) => {
+    const split = await tx.expenseSplit.findUnique({
+      where: { id: parsed.data.splitId },
+      include: { expense: { select: { groupId: true, paidById: true } } },
+    });
+    if (!split || split.expense.paidById !== user.id) throw new Error("Hanya pembuat pengeluaran yang dapat mengonfirmasi pembayaran.");
+    if (!split.paymentPending || split.isSettled) throw new Error("Tidak ada pembayaran yang menunggu konfirmasi.");
+    const changed = await tx.expenseSplit.updateMany({
+      where: { id: split.id, paymentPending: true, isSettled: false },
+      data: { paymentPending: false, isSettled: true },
+    });
+    if (!changed.count) throw new Error("Status pembayaran sudah berubah. Muat ulang halaman.");
+    await tx.settlement.create({
+      data: {
+        groupId: split.expense.groupId,
+        payerId: split.userId,
+        receiverId: split.expense.paidById,
+        amount: split.amountOwed,
+      },
+    });
+    return split.expense.groupId;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+
+  revalidatePath(`/groups/${groupId}`);
+  revalidatePath("/dashboard");
+}
+
+const editExpenseSchema = z.object({
+  expenseId: z.string().uuid(),
+  title: z.string().trim().min(2).max(100),
+  totalAmount: amountSchema,
+  date: z.coerce.date(),
+  bankName: z.string().optional(),
+});
+
+export async function updateGroupExpense(formData: FormData) {
+  const parsed = editExpenseSchema.safeParse({
+    expenseId: formData.get("expenseId"),
+    title: formData.get("title"),
+    totalAmount: formData.get("totalAmount"),
+    date: formData.get("date"),
+    bankName: formData.get("bankName") ?? undefined,
+  });
+  if (!parsed.success) throw new Error("Periksa kembali nama, nominal, dan tanggal pengeluaran.");
+  if (parsed.data.bankName && !(INDONESIAN_BANKS as readonly string[]).includes(parsed.data.bankName)) throw new Error("Pilih nama bank yang tersedia.");
+  const user = await requireUser();
+  const groupId = await prisma.$transaction(async (tx) => {
+    const expense = await tx.groupExpense.findUnique({
+      where: { id: parsed.data.expenseId },
+      include: { splits: true, group: { select: { settlements: { select: { id: true }, take: 1 } } } },
+    });
+    if (!expense || expense.paidById !== user.id) throw new Error("Hanya pembuat pengeluaran yang dapat mengeditnya.");
+    if (expense.group.settlements.length || expense.splits.some((split) => split.userId !== user.id && (split.isSettled || split.paymentPending))) {
+      throw new Error("Pengeluaran tidak dapat diedit setelah ada pembayaran yang diajukan atau dicatat.");
+    }
+
+    const newTotalCents = toCents(parsed.data.totalAmount);
+    const oldTotalCents = toCents(expense.totalAmount.toNumber());
+    const shares = expense.splits;
+    const updatedShares = expense.splitType === "EQUAL"
+      ? shares.map((split, index) => ({
+          id: split.id,
+          amountCents: Math.floor(newTotalCents / shares.length) + (index < newTotalCents % shares.length ? 1 : 0),
+        }))
+      : (() => {
+          if (oldTotalCents <= 0) throw new Error("Pembagian lama tidak valid.");
+          let allocated = 0;
+          const divisor = BigInt(oldTotalCents);
+          const total = BigInt(newTotalCents);
+          const proportional = shares.map((split) => {
+            const numerator = total * BigInt(toCents(split.amountOwed.toNumber()));
+            const amountCents = Number(numerator / divisor);
+            allocated += amountCents;
+            return { id: split.id, amountCents, remainder: numerator % divisor };
+          });
+          proportional.sort((a, b) => a.remainder === b.remainder ? 0 : a.remainder > b.remainder ? -1 : 1);
+          for (let index = 0; index < newTotalCents - allocated; index += 1) proportional[index % proportional.length].amountCents += 1;
+          return proportional;
+        })();
+
+    await tx.groupExpense.update({
+      where: { id: expense.id },
+      data: { title: parsed.data.title, totalAmount: decimalFromCents(newTotalCents), date: parsed.data.date, ...(parsed.data.bankName ? { bankName: parsed.data.bankName } : {}) },
+    });
+    for (const share of updatedShares) {
+      await tx.expenseSplit.update({ where: { id: share.id }, data: { amountOwed: decimalFromCents(share.amountCents) } });
+    }
+    return expense.groupId;
+  }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+  revalidatePath(`/groups/${groupId}`);
+  revalidatePath("/dashboard");
+}
+
+export async function deleteGroupExpense(_previousState: ActionState, formData: FormData): Promise<ActionState> {
+  const expenseId = z.string().uuid().safeParse(formData.get("expenseId"));
+  if (!expenseId.success) return { error: "Pengeluaran tidak valid." };
+  try {
+    const user = await requireUser();
+    const expense = await prisma.groupExpense.findUnique({
+      where: { id: expenseId.data },
+      include: { splits: true, group: { select: { settlements: { select: { id: true }, take: 1 } } } },
+    });
+    if (!expense || expense.paidById !== user.id) return { error: "Hanya pembuat pengeluaran yang dapat menghapusnya." };
+    if (expense.group.settlements.length || expense.splits.some((split) => split.userId !== user.id && (split.isSettled || split.paymentPending))) {
+      return { error: "Pengeluaran tidak dapat dihapus setelah ada pembayaran yang diajukan atau dicatat." };
+    }
+    await prisma.groupExpense.delete({ where: { id: expense.id } });
+    if (expense.qrisImagePath) {
+      const imagePath = expense.qrisImagePath;
+      after(async () => {
+        try {
+          const supabase = await createClient();
+          const { error } = await supabase.storage.from("group-payment-qr").remove([imagePath]);
+          if (error) console.error("Failed to remove deleted expense QR image", error);
+        } catch (error) {
+          console.error("Failed to remove deleted expense QR image", error);
+        }
+      });
+    }
+    return { success: "Pengeluaran berhasil dihapus." };
+  } catch (error) {
+    console.error("Failed to delete group expense", error);
+    return { error: "Pengeluaran gagal dihapus. Coba lagi." };
+  }
 }

@@ -13,6 +13,7 @@ import {
   GROUP_PAYMENT_METHODS,
   type GroupPaymentMethod,
 } from "@/lib/group-payment-methods";
+import { INDONESIAN_BANKS } from "@/lib/indonesian-banks";
 
 type Member = { id: string; label: string };
 
@@ -151,6 +152,13 @@ export function AddGroupExpense({
                   paymentMethod === "DANA" ||
                   paymentMethod === "SHOPEEPAY") && (
                   <label className="text-sm font-medium text-slate-600 sm:col-span-2">
+                    {paymentMethod === "BANK_TRANSFER" && <>
+                      Nama bank
+                      <select className="mt-1.5 mb-3 h-10 w-full rounded-lg border border-zinc-200 bg-white px-3 text-sm text-zinc-900" defaultValue="" name="bankName" required>
+                        <option disabled value="">Pilih bank</option>
+                        {INDONESIAN_BANKS.map((bank) => <option key={bank} value={bank}>{bank}</option>)}
+                      </select>
+                    </>}
                     {paymentMethod === "BANK_TRANSFER"
                       ? "Nomor rekening"
                       : "Nomor e-wallet"}

@@ -3,6 +3,10 @@
 import Image from "next/image";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
+import { confirmSplitPayment } from "@/app/actions/group";
+import { SplitPaymentProofForm } from "@/components/split-payment-proof-form";
+import { ManageGroupExpense } from "@/components/manage-group-expense";
+import { useConfirmationSubmit } from "@/components/confirmation-submit";
 import { dateLabel, formatIDR } from "@/lib/format";
 import { GROUP_PAYMENT_METHODS, type GroupPaymentMethod } from "@/lib/group-payment-methods";
 
@@ -12,46 +16,70 @@ export type ExpenseRow = {
   totalAmount: number;
   date: string;
   paidByName: string;
+  paidById: string;
   splitType: "EQUAL" | "EXACT";
   paymentMethod: GroupPaymentMethod;
+  bankName: string | null;
   paymentAccountNumber: string | null;
   qrisImageUrl: string | null;
   splits: Array<{
     id: string;
+    userId: string;
     userName: string;
     amountOwed: number;
+    isSettled: boolean;
+    paymentPending: boolean;
+    paymentProofUrl: string | null;
   }>;
 };
 
-function ExpenseItem({ expense }: { expense: ExpenseRow }) {
+function ConfirmSplitPaymentButton({ splitId, amountLabel, payerName }: { splitId: string; amountLabel: string; payerName: string }) {
+  const confirm = useConfirmationSubmit({
+    title: "Konfirmasi pembayaran diterima?",
+    text: `Tandai pembayaran ${amountLabel} dari ${payerName} sebagai diterima?`,
+    confirmButtonText: "Ya, konfirmasi",
+  });
+  return (
+    <form action={confirmSplitPayment} onSubmit={confirm}>
+      <input name="splitId" type="hidden" value={splitId} />
+      <button className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-600" type="submit">Konfirmasi diterima</button>
+    </form>
+  );
+}
+
+function ExpenseItem({ expense, currentUserId }: { expense: ExpenseRow; currentUserId: string }) {
   const [expanded, setExpanded] = useState(false);
+  const fullyPaid = expense.splits.length > 0 && expense.splits.every((split) => split.isSettled || split.userId === expense.paidById);
 
   return (
-    <li className="border-b border-zinc-100 last:border-b-0">
+    <li className="group/expense border-b border-zinc-100 last:border-b-0">
+      <div className="flex items-center gap-2">
       <button
         aria-expanded={expanded}
-        className="flex w-full items-center justify-between gap-4 py-4 text-left"
+        className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-3 py-4 text-left transition-colors hover:bg-cyan-50/70 focus-visible:bg-cyan-50/70"
         onClick={() => setExpanded(!expanded)}
         type="button"
       >
         <span className="min-w-0">
-          <span className="block truncate text-sm font-medium text-zinc-900">{expense.title}</span>
+          <span className="block truncate text-sm font-semibold text-zinc-900 transition-colors group-hover/expense:text-cyan-900">{expense.title}</span>
           <span className="mt-1 block truncate text-xs text-zinc-500">
             {expense.paidByName} · {dateLabel(new Date(expense.date))} · {GROUP_PAYMENT_METHODS[expense.paymentMethod]}
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          <span className="text-sm font-semibold tabular-nums text-rose-600">{formatIDR(expense.totalAmount)}</span>
+          <span className={`rounded-lg px-2.5 py-1 text-sm font-semibold tabular-nums ${fullyPaid ? "bg-emerald-50 text-emerald-700" : "bg-rose-50 text-rose-700"}`}>{formatIDR(expense.totalAmount)}</span>
           {expanded ? <ChevronUp aria-hidden="true" className="text-zinc-400" size={16} /> : <ChevronDown aria-hidden="true" className="text-zinc-400" size={16} />}
         </span>
       </button>
+      {expense.paidById === currentUserId && <ManageGroupExpense expense={{ id: expense.id, title: expense.title, totalAmount: expense.totalAmount, date: expense.date, bankName: expense.bankName, isBankTransfer: expense.paymentMethod === "BANK_TRANSFER" }} />}
+      </div>
       {expanded && (
-        <div className="mb-4 border-l-2 border-zinc-200 pl-4">
-          <p className="mb-2 text-xs text-zinc-500">Pembagian {expense.splitType === "EQUAL" ? "rata" : "nominal khusus"}</p>
+        <div className="expense-details mb-4 ml-3 rounded-xl border-l-2 border-cyan-300 bg-cyan-50/50 py-3 pl-4 pr-3">
+          <p className="mb-3 inline-flex rounded-full bg-white px-2.5 py-1 text-xs font-medium text-cyan-900 shadow-sm">Pembagian {expense.splitType === "EQUAL" ? "rata" : "nominal khusus"}</p>
           {expense.paymentAccountNumber && (
             <p className="mb-3 text-sm text-zinc-700">
               {expense.paymentMethod === "BANK_TRANSFER"
-                ? "Nomor rekening"
+                ? `Rekening${expense.bankName ? ` ${expense.bankName}` : ""}`
                 : "Nomor e-wallet"}
               : <span className="font-medium">{expense.paymentAccountNumber}</span>
             </p>
@@ -77,9 +105,30 @@ function ExpenseItem({ expense }: { expense: ExpenseRow }) {
           )}
           <ul className="space-y-2">
             {expense.splits.map((split) => (
-              <li className="flex items-center justify-between gap-4 text-sm" key={split.id}>
-                <span className="truncate text-zinc-600">{split.userName}</span>
+              <li className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white/80 px-3 py-2 text-sm" key={split.id}>
+                <span className="min-w-0 flex-1 truncate text-zinc-700">{split.userName}{split.userId === currentUserId ? " (Anda)" : ""}</span>
                 <span className="shrink-0 tabular-nums text-zinc-900">{formatIDR(split.amountOwed)}</span>
+                {split.userId === expense.paidById ? (
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">Lunas · dibayar pembuat</span>
+                ) : split.isSettled ? (
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold text-emerald-800">Terkonfirmasi</span>
+                ) : split.paymentPending ? (
+                  expense.paidById === currentUserId ? (
+                    <span className="flex items-center gap-2">
+                      {split.paymentProofUrl && <a className="text-xs font-semibold text-cyan-800 underline underline-offset-2" href={split.paymentProofUrl} rel="noreferrer" target="_blank">Periksa bukti</a>}
+                      <ConfirmSplitPaymentButton amountLabel={formatIDR(split.amountOwed)} payerName={split.userName} splitId={split.id} />
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      {split.paymentProofUrl && <a className="text-xs font-semibold text-cyan-800 underline underline-offset-2" href={split.paymentProofUrl} rel="noreferrer" target="_blank">Lihat bukti</a>}
+                      <span className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-semibold text-amber-800">Menunggu konfirmasi</span>
+                    </span>
+                  )
+                ) : split.userId === currentUserId && split.userId !== expense.paidById ? (
+                  <SplitPaymentProofForm amountLabel={formatIDR(split.amountOwed)} splitId={split.id} />
+                ) : (
+                  <span className="rounded-full bg-rose-100 px-2.5 py-1 text-[11px] font-semibold text-rose-800">Belum dibayar</span>
+                )}
               </li>
             ))}
           </ul>
@@ -89,10 +138,10 @@ function ExpenseItem({ expense }: { expense: ExpenseRow }) {
   );
 }
 
-export function GroupExpenseList({ expenses }: { expenses: ExpenseRow[] }) {
+export function GroupExpenseList({ expenses, currentUserId }: { expenses: ExpenseRow[]; currentUserId: string }) {
   if (!expenses.length) {
     return <p className="py-10 text-center text-sm text-zinc-500">Belum ada pengeluaran. Catat pengeluaran pertama grup ini.</p>;
   }
 
-  return <ul>{expenses.map((expense) => <ExpenseItem expense={expense} key={expense.id} />)}</ul>;
+  return <ul>{expenses.map((expense) => <ExpenseItem currentUserId={currentUserId} expense={expense} key={expense.id} />)}</ul>;
 }

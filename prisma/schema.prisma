@@ -156,6 +156,7 @@ model GroupExpense {
   totalAmount Decimal       @db.Decimal(12, 2)
   splitType   SplitType
   paymentMethod PaymentMethod @default(CASH)
+  bankName String?
   paymentAccountNumber String?
   qrisImagePath        String?
   date        DateTime      @default(now())
@@ -175,6 +176,8 @@ model ExpenseSplit {
   userId     String       @db.Uuid
   amountOwed Decimal      @db.Decimal(12, 2)
   isSettled  Boolean      @default(false)
+  paymentPending Boolean  @default(false)
+  paymentProofPath String?
   expense    GroupExpense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
   user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
 
