@@ -14,11 +14,12 @@ export function SignOutButton() {
   return (
     <form action={signOut} onSubmit={confirmSignOut}>
       <button
-        className="inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100 hover:text-rose-800"
+        aria-label="Keluar"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-rose-200 bg-rose-50 p-0 text-sm font-semibold text-rose-700 transition hover:border-rose-300 hover:bg-rose-100 hover:text-rose-800 sm:h-auto sm:w-auto sm:gap-2 sm:px-3 sm:py-2"
         type="submit"
       >
         <LogOut size={15} />
-        Keluar
+        <span className="hidden sm:inline">Keluar</span>
       </button>
     </form>
   );

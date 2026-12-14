@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, CalendarDays, UsersRound } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, CalendarDays, UsersRound } from "lucide-react";
 import { AddGroupExpense } from "@/components/add-group-expense";
 import { CopyInviteCode } from "@/components/copy-invite-code";
 import { GroupExpenseList } from "@/components/group-expense-list";
@@ -115,35 +115,30 @@ export default async function GroupPage({
         <SignOutButton />
       </header>
 
-      <section className="motion-in motion-delay-1 relative mb-7 overflow-hidden rounded-3xl border border-emerald-200/70 bg-gradient-to-br from-emerald-50 via-white to-cyan-50 p-6 shadow-card sm:p-8">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-14 -top-20 h-64 w-64 rounded-full bg-teal-200/30 blur-3xl" />
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
+      <section id="ringkasan" className="motion-in motion-delay-1 mb-6 scroll-mt-6 overflow-hidden rounded-2xl bg-emerald-950 px-5 py-6 text-white shadow-card sm:px-7 sm:py-7">
+        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-start">
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.12em] text-emerald-700">
-              Ruang bersama
+            <p className="mb-2 text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">
+              Grup patungan <span className="ml-1 text-emerald-500">/</span>
             </p>
-            <h1 className="text-3xl font-semibold tracking-tight text-zinc-950 sm:text-4xl">
+            <h1 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
               {group.name}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600">
-              {group.description || "Pengeluaran, pembagian, dan saldo anggota dalam satu tempat."}
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-emerald-100/75">
+              {group.description || "Pengeluaran bersama dan pembagian saldo anggota."}
             </p>
-            <div className="mt-5 flex flex-wrap gap-2 text-sm text-zinc-700">
-              <span className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/80 px-3 py-1.5 shadow-sm">
-                <UsersRound className="text-violet-600" size={15} /> {group.members.length} anggota
-              </span>
-              <span className="inline-flex items-center gap-2 rounded-full border border-cyan-100 bg-white/80 px-3 py-1.5 shadow-sm tabular-nums">
-                <span className="h-2 w-2 rounded-full bg-cyan-500" />
-                {formatIDR(totalExpenseCents / 100)} total pengeluaran
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm text-emerald-50/90">
+              <span className="inline-flex items-center gap-2">
+                <UsersRound className="text-emerald-300" size={15} /> {group.members.length} anggota
               </span>
             </div>
           </div>
-          <div className="motion-card flex items-center gap-3 rounded-xl border border-amber-200/80 bg-amber-50/80 px-3 py-2.5 shadow-sm transition hover:-translate-y-0.5">
+          <div className="flex items-center gap-3 rounded-lg border border-white/15 bg-white/[0.06] px-3 py-2.5">
             <div>
-              <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+              <p className="text-[10px] font-medium uppercase tracking-wider text-emerald-200/70">
                 Kode undangan
               </p>
-              <p className="font-mono text-sm font-semibold tracking-widest text-zinc-900">
+              <p className="font-mono text-sm font-semibold tracking-widest text-white">
                 {group.inviteCode}
               </p>
             </div>
@@ -152,29 +147,17 @@ export default async function GroupPage({
         </div>
       </section>
 
-      <section className="motion-in motion-delay-2 mb-7 grid gap-3 sm:grid-cols-3">
-        <article className="motion-card rounded-2xl border border-cyan-200/70 bg-cyan-50/70 p-4 shadow-sm transition sm:p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-cyan-800">Total pengeluaran</p>
-          <p className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 tabular-nums">{formatIDR(totalExpenseCents / 100)}</p>
-          <p className="mt-1 text-xs text-cyan-900/70">Dari semua catatan grup</p>
-        </article>
-        <article className="motion-card rounded-2xl border border-violet-200/70 bg-violet-50/70 p-4 shadow-sm transition sm:p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-violet-800">Anggota</p>
-          <p className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 tabular-nums">{group.members.length} orang</p>
-          <p className="mt-1 text-xs text-violet-900/70">Berbagi catatan di grup ini</p>
-        </article>
-        <article className="motion-card rounded-2xl border border-rose-200/70 bg-rose-50/70 p-4 shadow-sm transition sm:p-5">
-          <p className="text-xs font-semibold uppercase tracking-wide text-rose-800">Pembayaran tertunda</p>
-          <p className="mt-2 text-xl font-semibold tracking-tight text-zinc-900 tabular-nums">{transfers.length} transfer</p>
-          <p className="mt-1 text-xs text-rose-900/70">{transfers.length ? "Bisa dibayar penuh atau sebagian" : group.expenses.length ? "Tidak ada utang tersisa dari pembagian saat ini" : "Belum ada pengeluaran untuk dihitung"}</p>
-        </article>
+      <section className="motion-in motion-delay-2 mb-7 grid grid-cols-2 divide-x divide-zinc-200 rounded-xl border border-zinc-200 bg-white sm:grid-cols-3">
+        <div className="p-4 sm:px-5"><p className="text-xs text-zinc-500">Total pengeluaran</p><p className="mt-1 text-base font-semibold tabular-nums text-zinc-900">{formatIDR(totalExpenseCents / 100)}</p></div>
+        <div className="p-4 sm:px-5"><p className="text-xs text-zinc-500">Anggota</p><p className="mt-1 text-base font-semibold text-zinc-900">{group.members.length}</p></div>
+        <div className="col-span-2 border-t border-zinc-200 p-4 sm:col-span-1 sm:border-t-0 sm:px-5"><p className="text-xs text-zinc-500">Transfer tertunda</p><p className="mt-1 text-base font-semibold text-zinc-900">{transfers.length}</p></div>
       </section>
 
       <section className="motion-in motion-delay-2 mb-7 grid gap-5 lg:grid-cols-12">
-        <article className="motion-card rounded-2xl border border-rose-200/70 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-5">
+        <article id="utang" className="motion-card scroll-mt-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-5">
           <div className="mb-4">
             <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-rose-100 text-rose-700">↗</span>
+              <span className="grid h-8 w-8 place-items-center rounded-lg bg-zinc-100 text-zinc-600"><ArrowUpRight size={16} /></span>
               Penyelesaian utang
             </h2>
             <p className="mt-1 text-sm text-zinc-500">
@@ -223,11 +206,11 @@ export default async function GroupPage({
           )}
         </article>
 
-        <article className="motion-card rounded-2xl border border-cyan-200/70 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-7">
+        <article id="pengeluaran" className="motion-card scroll-mt-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-7">
           <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
             <div>
               <h2 className="flex items-center gap-2 text-base font-semibold text-zinc-900">
-                <span className="grid h-8 w-8 place-items-center rounded-xl bg-cyan-100 text-cyan-800">Rp</span>
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-zinc-100 text-xs font-semibold text-zinc-600">Rp</span>
                 Pengeluaran grup
               </h2>
               <p className="mt-1 text-sm text-zinc-500">
@@ -241,9 +224,9 @@ export default async function GroupPage({
       </section>
 
       <section className="motion-in motion-delay-3 grid gap-5 lg:grid-cols-12">
-        <article className="motion-card rounded-2xl border border-violet-200/70 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-7">
+        <article id="anggota" className="motion-card scroll-mt-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-7">
           <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-zinc-900">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-violet-100 text-violet-700"><UsersRound size={16} /></span>
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-zinc-100 text-zinc-500"><UsersRound size={16} /></span>
             Anggota grup
           </h2>
           <ul className="grid gap-x-6 sm:grid-cols-2">
@@ -265,9 +248,9 @@ export default async function GroupPage({
           </ul>
         </article>
 
-        <article className="motion-card rounded-2xl border border-amber-200/70 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-5">
+        <article id="riwayat" className="motion-card scroll-mt-6 rounded-xl border border-zinc-200 bg-white p-5 shadow-card transition sm:p-6 lg:col-span-5">
           <div className="mb-4 flex items-center gap-2">
-            <CalendarDays className="text-amber-600" size={16} />
+            <CalendarDays className="text-zinc-500" size={16} />
             <h2 className="text-base font-semibold text-zinc-900">
               Pelunasan terbaru
             </h2>
