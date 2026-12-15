@@ -27,8 +27,8 @@ export default async function PlanningPage() {
     return { category: budget.category, amount: budget.amount.toNumber(), spent, projected: now.getDate() >= 5 && count >= 3 ? (spent / now.getDate()) * daysInMonth : null };
   });
   const monthLabel = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(now);
-  return <main className="mx-auto min-h-screen max-w-7xl px-4 pb-28 sm:px-8">
-    <div className="mb-6"><p className="text-sm text-zinc-500">Perencanaan · {monthLabel}</p><h1 className="mt-1 text-2xl font-semibold text-zinc-900">Anggaran & tabungan</h1><p className="mt-1 text-sm text-zinc-500">Tetapkan batas pengeluaran dan pantau target simpanan.</p></div>
+  return <main className="dashboard-enter mx-auto min-h-screen max-w-7xl px-4 pb-28 sm:px-8">
+    <div className="mb-6 rounded-3xl border border-violet-900/5 bg-gradient-to-br from-violet-50 via-white to-emerald-50 p-5 shadow-sm shadow-violet-900/[0.025] sm:mb-8 sm:p-7"><p className="text-xs font-semibold uppercase tracking-[0.15em] text-violet-700">Perencanaan / {monthLabel}</p><h1 className="mt-1 text-3xl font-semibold tracking-[-0.04em] text-zinc-950 sm:text-4xl">Anggaran & tabungan</h1><p className="mt-2 text-sm text-zinc-500">Tetapkan batas pengeluaran dan pantau target simpanan.</p></div>
     <PlanningTools budgets={budgetDisplay} goals={goals.map((goal) => ({ id: goal.id, name: goal.name, targetAmount: goal.targetAmount.toNumber(), savedAmount: goal.savedAmount.toNumber(), deadline: goal.deadline?.toISOString() ?? null }))} />
   </main>;
 }

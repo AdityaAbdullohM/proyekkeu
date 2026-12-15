@@ -56,7 +56,7 @@ export function AddGroupExpense({
   return (
     <>
       <button
-        className="inline-flex items-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700"
+        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-700 to-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-900/15 transition hover:-translate-y-0.5 hover:from-violet-800 hover:to-indigo-700"
         onClick={() => setOpen(true)}
         type="button"
       >

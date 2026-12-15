@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ChartNoAxesCombined } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatIDR } from "@/lib/format";
 
@@ -58,23 +59,23 @@ export function CashflowChart({ entries }: { entries: CashflowEntry[] }) {
   };
 
   return <div>
-    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div><h2 className="text-base font-semibold text-zinc-900">Arus kas</h2><p className="mt-1 text-sm text-zinc-500">{range === "30d" ? "Total per minggu · 30 hari terakhir" : "Total per bulan · 6 bulan terakhir"}</p></div>
-      <div className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-1" aria-label="Rentang grafik">
-        {([ ["30d", "30 hari"], ["6m", "6 bulan"] ] as const).map(([value, title]) => <button key={value} type="button" onClick={() => setRange(value)} aria-pressed={range === value} className={`rounded-md px-3 py-1.5 text-xs font-medium ${range === value ? "bg-white text-emerald-800 shadow-sm" : "text-zinc-500 hover:text-zinc-800"}`}>{title}</button>)}
+      <div className="inline-flex rounded-xl border border-emerald-100 bg-emerald-50/70 p-1" aria-label="Rentang grafik">
+        {([ ["30d", "30 hari"], ["6m", "6 bulan"] ] as const).map(([value, title]) => <button key={value} type="button" onClick={() => setRange(value)} aria-pressed={range === value} className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${range === value ? "bg-gradient-to-r from-emerald-700 to-teal-600 text-white shadow-sm" : "text-zinc-500 hover:bg-white hover:text-emerald-800"}`}>{title}</button>)}
       </div>
     </div>
-    {!chartData.some(point => point.income > 0 || point.expense > 0) ? <div className="flex h-64 items-center justify-center text-sm text-zinc-500">Belum ada transaksi pada rentang ini.</div> : <div className="h-64 w-full sm:h-72">
+    {!chartData.some(point => point.income > 0 || point.expense > 0) ? <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-50/70 via-white to-orange-50/70 text-center"><span className="grid h-12 w-12 place-items-center rounded-2xl bg-white text-emerald-700 shadow-sm"><ChartNoAxesCombined size={20} /></span><p className="mt-3 text-sm font-semibold text-zinc-700">Belum ada transaksi pada rentang ini</p><p className="mt-1 text-xs text-zinc-500">Arus kas akan terlihat setelah transaksi dicatat.</p></div> : <div className="h-64 w-full sm:h-72">
       <ResponsiveContainer width="100%" height="100%"><LineChart data={chartData} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
-        <CartesianGrid stroke="#eef1ef" vertical={false} />
+        <CartesianGrid stroke="#e8eeeb" strokeDasharray="4 4" vertical={false} />
         <XAxis dataKey="date" tickFormatter={label} tickLine={false} axisLine={false} interval={range === "6m" ? 0 : "preserveStartEnd"} minTickGap={range === "6m" ? 0 : 26} tick={{ fontSize: range === "6m" ? 10 : 11, fill: "#71717a" }} />
         <YAxis tickFormatter={(value: number) => value === 0 ? "0" : value >= 1_000_000 ? `${(value / 1_000_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} jt` : value >= 1_000 ? `${(value / 1_000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} rb` : value.toLocaleString("id-ID")} tickLine={false} axisLine={false} width={48} tick={{ fontSize: 11, fill: "#71717a" }} />
-        <Tooltip labelFormatter={label} formatter={(value, name) => [formatIDR(Number(value)), String(name)]} contentStyle={{ border: "1px solid #e4e4e7", borderRadius: 10 }} />
-        <Line type="monotone" dataKey="income" name="Pemasukan" stroke="#16845b" strokeWidth={2.5} dot={range === "6m" ? { r: 3, fill: "#16845b" } : false} activeDot={{ r: 5 }} />
-        <Line type="monotone" dataKey="expense" name="Pengeluaran" stroke="#d35d55" strokeWidth={2.5} dot={range === "6m" ? { r: 3, fill: "#d35d55" } : false} activeDot={{ r: 5 }} />
+        <Tooltip labelFormatter={label} formatter={(value, name) => [formatIDR(Number(value)), String(name)]} contentStyle={{ border: "1px solid #dcebe4", borderRadius: 12, boxShadow: "0 12px 32px rgba(24,24,27,.12)" }} />
+        <Line type="monotone" dataKey="income" name="Pemasukan" stroke="#0f9f76" strokeWidth={3} dot={range === "6m" ? { r: 3, fill: "#0f9f76", strokeWidth: 0 } : false} activeDot={{ r: 5, fill: "#0f9f76", stroke: "white", strokeWidth: 2 }} />
+        <Line type="monotone" dataKey="expense" name="Pengeluaran" stroke="#f97316" strokeWidth={3} dot={range === "6m" ? { r: 3, fill: "#f97316", strokeWidth: 0 } : false} activeDot={{ r: 5, fill: "#f97316", stroke: "white", strokeWidth: 2 }} />
       </LineChart></ResponsiveContainer>
     </div>}
-    <div className="mt-2 flex gap-5 text-xs text-zinc-600"><span className="inline-flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-emerald-700" />Pemasukan</span><span className="inline-flex items-center gap-2"><i className="h-2 w-2 rounded-full bg-rose-600" />Pengeluaran</span></div>
+    <div className="mt-3 flex flex-wrap gap-2 text-xs"><span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 font-medium text-emerald-800"><i className="h-2 w-2 rounded-full bg-emerald-600" />Pemasukan</span><span className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-1.5 font-medium text-orange-800"><i className="h-2 w-2 rounded-full bg-orange-500" />Pengeluaran</span></div>
   </div>;
 }
 

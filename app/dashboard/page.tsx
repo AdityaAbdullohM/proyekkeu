@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownLeft, ArrowUpRight, ChartNoAxesCombined, ReceiptText, PiggyBank, UsersRound, Wallet } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, ChartNoAxesCombined, Plus, ReceiptText, PiggyBank, UsersRound, Wallet } from "lucide-react";
 import { FinancialAmount, FinancialPrivacyToggle } from "@/components/financial-privacy";
 import { requireUser } from "@/lib/auth";
 import { formatIDR } from "@/lib/format";
@@ -8,10 +8,10 @@ import { prisma } from "@/lib/prisma";
 export const dynamic = "force-dynamic";
 
 const shortcuts = [
-  { href: "/dashboard/transactions", label: "Transaksi", description: "Catat dan cari pemasukan atau pengeluaran.", icon: ReceiptText },
-  { href: "/dashboard/planning", label: "Anggaran & tabungan", description: "Atur batas belanja dan target keuangan.", icon: PiggyBank },
-  { href: "/dashboard/reports", label: "Laporan", description: "Lihat arus kas dan pengeluaran per kategori.", icon: ChartNoAxesCombined },
-  { href: "/dashboard/groups", label: "Grup patungan", description: "Kelola pembagian pengeluaran bersama.", icon: UsersRound },
+  { href: "/dashboard/transactions", label: "Transaksi", description: "Catat pemasukan dan pengeluaran.", icon: ReceiptText, color: "bg-sky-100 text-sky-700", number: "01" },
+  { href: "/dashboard/planning", label: "Anggaran & tabungan", description: "Atur batas belanja dan targetmu.", icon: PiggyBank, color: "bg-amber-100 text-amber-700", number: "02" },
+  { href: "/dashboard/reports", label: "Laporan", description: "Pahami arus kas dan pola belanja.", icon: ChartNoAxesCombined, color: "bg-violet-100 text-violet-700", number: "03" },
+  { href: "/dashboard/groups", label: "Grup patungan", description: "Kelola pengeluaran bersama.", icon: UsersRound, color: "bg-rose-100 text-rose-700", number: "04" },
 ];
 
 export default async function DashboardPage() {
@@ -34,22 +34,37 @@ export default async function DashboardPage() {
   const name = profile?.name ?? user.user_metadata?.full_name ?? user.email?.split("@")[0] ?? "Pengguna";
   const monthLabel = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(now);
 
-  return <main className="mx-auto min-h-screen max-w-7xl px-3 pb-24 sm:px-8 sm:pb-16">
-    <section className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-xl bg-emerald-900 px-4 py-4 text-white sm:mb-6 sm:rounded-2xl sm:px-7 sm:py-8">
-      <div><p className="text-xs text-emerald-200 sm:text-sm">{monthLabel}</p><h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">Halo, {name}</h1><p className="mt-1.5 text-xs text-emerald-100/80 sm:mt-2 sm:text-sm">Ringkasan keuangan pribadi dan grupmu.</p></div>
-      <FinancialPrivacyToggle className="border-white/25 bg-white/10 text-white hover:bg-white/20 hover:text-white" />
-    </section>
+  return <main className="dashboard-enter mx-auto min-h-screen max-w-7xl px-4 pb-24 sm:px-8 sm:pb-16">
+    <header className="mb-7 flex flex-wrap items-center justify-between gap-4 sm:mb-9">
+      <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-emerald-700">{monthLabel}</p><h1 className="mt-2 text-3xl font-semibold tracking-[-0.045em] text-zinc-950 sm:text-4xl">Halo, {name}</h1><p className="mt-1 text-sm text-zinc-500">Ini gambaran keuanganmu saat ini.</p></div>
+      <div className="flex items-center gap-2"><FinancialPrivacyToggle /><Link href="/dashboard/transactions" aria-label="Tambah transaksi" className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#163e35] px-4 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-900"><Plus size={16} /> <span className="hidden sm:inline">Transaksi</span></Link></div>
+    </header>
 
-    <section aria-label="Ringkasan bulan ini" className="mb-7 grid grid-cols-2 gap-2.5 sm:mb-8 sm:grid-cols-3 sm:gap-3">
-      <article className="rounded-xl border border-zinc-200 bg-white p-3.5 sm:p-5"><div className="flex items-center justify-between gap-2 text-xs text-zinc-600 sm:text-sm"><span>Pemasukan</span><ArrowDownLeft className="shrink-0 text-emerald-700" size={17} /></div><p className="mt-3 text-lg font-semibold tabular-nums text-emerald-700 sm:mt-4 sm:text-2xl"><FinancialAmount value={formatIDR(income)} /></p></article>
-      <article className="rounded-xl border border-zinc-200 bg-white p-3.5 sm:p-5"><div className="flex items-center justify-between gap-2 text-xs text-zinc-600 sm:text-sm"><span>Pengeluaran</span><ArrowUpRight className="shrink-0 text-rose-700" size={17} /></div><p className="mt-3 text-lg font-semibold tabular-nums text-rose-700 sm:mt-4 sm:text-2xl"><FinancialAmount value={formatIDR(expenses)} /></p></article>
-      <article className="col-span-2 rounded-xl border border-zinc-200 bg-white p-3.5 sm:col-span-1 sm:p-5"><div className="flex items-center justify-between gap-2 text-xs text-zinc-600 sm:text-sm"><span>Arus kas bersih</span><Wallet className={net >= 0 ? "shrink-0 text-emerald-700" : "shrink-0 text-rose-700"} size={17} /></div><p className={`mt-3 text-lg font-semibold tabular-nums sm:mt-4 sm:text-2xl ${net >= 0 ? "text-emerald-700" : "text-rose-700"}`}><FinancialAmount value={formatIDR(net)} /></p></article>
+    <section aria-label="Ringkasan bulan ini" className="dashboard-balance relative mb-8 overflow-hidden rounded-3xl border border-white/10 bg-[#123d34]/95 text-white shadow-[0_18px_50px_-36px_rgba(22,62,53,0.8)] backdrop-blur-xl sm:mb-10">
+      <div aria-hidden="true" className="dashboard-glow pointer-events-none absolute -right-16 -top-28 h-72 w-72 rounded-full bg-emerald-300/15 blur-3xl" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-1/2 bg-gradient-to-l from-emerald-300/[0.06] to-transparent" />
+      <div className="relative flex flex-wrap items-start justify-between gap-4 px-5 pt-5 sm:px-7 sm:pt-6">
+        <div className="flex items-center gap-2 text-sm text-emerald-100/75"><span className="grid h-7 w-7 place-items-center rounded-lg bg-white/10"><Wallet size={15} /></span><span>Arus kas bersih</span></div>
+        <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs text-emerald-50/80">Bulan ini</span>
+      </div>
+      <p className={`relative px-5 pt-4 text-3xl font-semibold tracking-[-0.05em] tabular-nums sm:px-7 sm:text-[2.7rem] ${net < 0 ? "text-rose-200" : "text-white"}`}><FinancialAmount value={formatIDR(net)} /></p>
+      <div className="relative mt-6 grid grid-cols-2 divide-x divide-white/10 border-t border-white/10">
+        <div className="px-5 py-4 sm:px-7"><div className="flex items-center gap-2 text-xs text-emerald-100/70"><ArrowDownLeft size={15} /><span>Pemasukan</span></div><p className="mt-2 text-base font-medium tabular-nums sm:text-lg"><FinancialAmount value={formatIDR(income)} /></p></div>
+        <div className="px-5 py-4 sm:px-7"><div className="flex items-center gap-2 text-xs text-emerald-100/70"><ArrowUpRight size={15} /><span>Pengeluaran</span></div><p className="mt-2 text-base font-medium tabular-nums sm:text-lg"><FinancialAmount value={formatIDR(expenses)} /></p></div>
+      </div>
     </section>
 
     <section>
-      <div className="mb-4 flex items-baseline justify-between"><div><h2 className="text-lg font-semibold text-zinc-900">Ruang kerja</h2><p className="mt-1 text-sm text-zinc-500">Pilih bagian yang ingin kamu kelola.</p></div><span className="text-xs text-zinc-500">{transactionCount} transaksi · {groupCount} grup</span></div>
-      <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
-        {shortcuts.map(({ href, label, description, icon: Icon }) => <Link className="group flex min-h-32 flex-col items-start gap-2.5 rounded-xl border border-zinc-200 bg-white p-3.5 transition-colors hover:border-emerald-300 hover:bg-emerald-50/40 sm:min-h-28 sm:flex-row sm:gap-4 sm:p-5" href={href} key={href}><span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-zinc-100 text-zinc-600 transition-colors group-hover:bg-emerald-100 group-hover:text-emerald-800 sm:h-10 sm:w-10"><Icon size={18} /></span><span><span className="block text-sm font-semibold leading-5 text-zinc-900 sm:text-base">{label}</span><span className="mt-1 block text-xs leading-4 text-zinc-500 sm:text-sm sm:leading-5">{description}</span></span></Link>)}
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+        <div><h2 className="text-xl font-semibold tracking-tight text-zinc-900">Ruang kerja</h2><p className="mt-1 text-sm text-zinc-500">Semua alat keuanganmu</p></div>
+        <p className="text-xs text-zinc-400">{transactionCount} transaksi · {groupCount} grup</p>
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+        {shortcuts.map(({ href, label, description, icon: Icon, color }, index) => <Link style={{ animationDelay: `${120 + index * 75}ms` }} className="dashboard-card group flex min-h-24 items-center gap-4 rounded-2xl border border-white/80 bg-white/75 p-4 shadow-sm shadow-zinc-900/[0.025] backdrop-blur-md transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:bg-white hover:shadow-lg hover:shadow-emerald-950/[0.07] focus-visible:outline-emerald-700 sm:p-5" href={href} key={href}>
+          <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-transform duration-200 group-hover:scale-105 ${color}`}><Icon size={20} strokeWidth={1.9} /></span>
+          <span className="min-w-0 flex-1"><span className="block text-base font-semibold leading-5 text-zinc-900">{label}</span><span className="mt-1.5 block text-sm leading-5 text-zinc-500">{description}</span></span>
+          <ArrowRight className="shrink-0 text-zinc-300 transition group-hover:translate-x-1 group-hover:text-emerald-700" size={18} />
+        </Link>)}
       </div>
     </section>
   </main>;

@@ -216,6 +216,60 @@ button:disabled {
   transition: transform 220ms ease, box-shadow 220ms ease;
 }
 
+.dashboard-enter {
+  animation: dashboard-enter 520ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.dashboard-balance {
+  animation: dashboard-enter 620ms cubic-bezier(0.2, 0.75, 0.25, 1) 70ms both;
+}
+
+.dashboard-card {
+  animation: dashboard-enter 520ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.motion-in {
+  animation: dashboard-enter 420ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
+}
+
+.motion-delay-1 { animation-delay: 45ms; }
+.motion-delay-2 { animation-delay: 90ms; }
+.motion-delay-3 { animation-delay: 135ms; }
+.motion-delay-4 { animation-delay: 180ms; }
+
+.dashboard-glow {
+  animation: dashboard-glow-drift 9s ease-in-out infinite alternate;
+}
+
+.dashboard-sidebar-rail {
+  animation: sidebar-float 5s ease-in-out infinite;
+  will-change: translate;
+}
+
+.sidebar-active {
+  animation: sidebar-active-breathe 3.2s ease-in-out infinite;
+}
+
+@keyframes dashboard-enter {
+  from { opacity: 0; translate: 0 12px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes dashboard-glow-drift {
+  from { transform: translate3d(0, 0, 0) scale(0.94); opacity: 0.65; }
+  to { transform: translate3d(-28px, 22px, 0) scale(1.08); opacity: 1; }
+}
+
+@keyframes sidebar-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -5px; }
+}
+
+@keyframes sidebar-active-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(16 89 66 / 0.12); }
+  50% { box-shadow: 0 0 0 4px rgb(16 89 66 / 0.09); }
+}
+
 .expense-details {
   animation: expense-details-in 180ms ease-out both;
 }
@@ -242,6 +296,13 @@ button:disabled {
     transition-duration: 0.01ms !important;
   }
   .expense-details { animation: none; }
+  .dashboard-enter,
+  .dashboard-balance,
+  .dashboard-card,
+  .dashboard-glow,
+  .dashboard-sidebar-rail,
+  .sidebar-active,
+  .motion-in { animation: none !important; }
 }
 
 /* Cinematic sign-in experience */

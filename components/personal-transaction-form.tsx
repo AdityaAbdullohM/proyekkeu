@@ -58,10 +58,10 @@ export function PersonalTransactionForm() {
   return (
     <form action={action} className="space-y-4" onSubmit={handleSubmit}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="text-sm font-medium text-slate-600">
+        <label className="text-sm font-semibold text-zinc-700">
           Jenis transaksi
           <select
-            className="mt-1.5 w-full rounded-lg border border-zinc-200 bg-white px-3 py-2.5 text-zinc-900"
+            className={`mt-1.5 w-full rounded-xl border px-3 py-2.5 font-medium text-zinc-900 shadow-sm transition ${transactionType === "INCOME" ? "border-emerald-200 bg-emerald-50/50" : "border-orange-200 bg-orange-50/50"}`}
             name="type"
             onChange={(event) =>
               setTransactionType(event.target.value as "INCOME" | "EXPENSE")
@@ -72,20 +72,20 @@ export function PersonalTransactionForm() {
             <option value="INCOME">Pemasukan</option>
           </select>
         </label>
-        <label className="text-sm font-medium text-slate-600">
+        <label className="text-sm font-semibold text-zinc-700">
           Nominal (Rp)
           <AmountInput
-            className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-right tabular-nums text-zinc-900"
+            className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-right font-medium tabular-nums text-zinc-900 shadow-sm"
             min={1}
             name="amount"
             placeholder="150.000"
             required
           />
         </label>
-        <label className="text-sm font-medium text-slate-600">
+        <label className="text-sm font-semibold text-zinc-700">
           Kategori
           <select
-            className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-zinc-900"
+            className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-zinc-900 shadow-sm"
             key={transactionType}
             name="category"
             required
@@ -98,10 +98,10 @@ export function PersonalTransactionForm() {
             ))}
           </select>
         </label>
-        <label className="text-sm font-medium text-slate-600">
+        <label className="text-sm font-semibold text-zinc-700">
           Tanggal
           <input
-            className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-zinc-900"
+            className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-zinc-900 shadow-sm"
             defaultValue={new Date().toISOString().slice(0, 10)}
             name="date"
             required
@@ -109,17 +109,17 @@ export function PersonalTransactionForm() {
           />
         </label>
       </div>
-      <label className="block text-sm font-medium text-slate-600">
+      <label className="block text-sm font-semibold text-zinc-700">
         Catatan <span className="font-normal text-slate-400">(opsional)</span>
         <input
-          className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-zinc-900"
+          className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-zinc-900 shadow-sm"
           maxLength={240}
           name="description"
           placeholder="Tambahkan keterangan"
         />
       </label>
       <button
-        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-emerald-900/15 transition hover:from-emerald-700 hover:to-teal-700"
+        className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-md shadow-emerald-900/15 transition hover:-translate-y-0.5 hover:from-emerald-800 hover:to-teal-700 active:translate-y-0"
         disabled={pending}
         type="submit"
       >

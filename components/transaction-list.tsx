@@ -77,21 +77,21 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
   }
 
   return (
-    <li className="scroll-mt-24 py-3" id={`transaction-${transaction.id}`}>
+    <li className="scroll-mt-24 rounded-xl px-2 py-3 transition-colors hover:bg-slate-50/80" id={`transaction-${transaction.id}`}>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="flex min-w-0 items-center gap-3">
           <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-sm font-bold ${
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold ring-1 ring-inset ${
               transaction.type === "INCOME"
-                  ? "bg-emerald-50 text-emerald-600"
-                  : "bg-rose-50 text-rose-600"
+                  ? "bg-emerald-50 text-emerald-700 ring-emerald-100"
+                  : "bg-orange-50 text-orange-700 ring-orange-100"
             }`}
           >
             {transaction.type === "INCOME" ? "+" : "−"}
           </span>
           <div className="min-w-0">
             <p className="truncate font-semibold">{transaction.category}</p>
-            <p className="truncate text-xs text-slate-400">
+            <p className="truncate text-xs text-zinc-500">
               {transaction.description || "Tanpa catatan"} · {dateLabel(new Date(transaction.date))}
             </p>
           </div>
@@ -107,7 +107,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
           </span>
           <button
             aria-label="Ubah transaksi"
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-ink"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-sky-700 transition hover:bg-sky-50 hover:text-sky-900"
             onClick={() => setOpen(true)}
             type="button"
           >
@@ -117,7 +117,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
             <input name="id" type="hidden" value={transaction.id} />
             <button
               aria-label="Hapus transaksi"
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-rose-600 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
               disabled={deleting}
               type="submit"
             >
@@ -154,7 +154,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
               <label className="text-xs font-semibold text-slate-500">
                 Jenis
                 <select
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-ink shadow-sm"
                   defaultValue={transaction.type}
                   name="type"
                   onChange={(event) =>
@@ -168,7 +168,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
               <label className="text-xs font-semibold text-slate-500">
                 Nominal (Rp)
                 <AmountInput
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-right text-sm tabular-nums text-ink"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-right text-sm tabular-nums text-ink shadow-sm"
                   defaultValue={transaction.amount}
                   min={1}
                   name="amount"
@@ -178,7 +178,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
               <label className="text-xs font-semibold text-slate-500">
                 Kategori
                 <select
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-ink shadow-sm"
                   key={`${transaction.id}-${transactionType}`}
                   defaultValue={
                     categoriesByType(transactionType).includes(
@@ -208,7 +208,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
               <label className="text-xs font-semibold text-slate-500">
                 Tanggal
                 <input
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-ink shadow-sm"
                   defaultValue={new Date(transaction.date).toISOString().slice(0, 10)}
                   name="date"
                   required
@@ -218,7 +218,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
               <label className="text-xs font-semibold text-slate-500 sm:col-span-2">
                 Catatan
                 <input
-                  className="mt-1 w-full rounded-lg border border-slate-200 bg-white p-2.5 text-sm text-ink"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-2.5 text-sm text-ink shadow-sm"
                   defaultValue={transaction.description ?? ""}
                   maxLength={240}
                   name="description"
@@ -233,7 +233,7 @@ function EditableTransaction({ transaction }: { transaction: Transaction }) {
                   Batal
                 </button>
                 <button
-                  className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:opacity-60"
+                  className="rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:from-emerald-800 hover:to-teal-700 disabled:opacity-60"
                   disabled={pending}
                   type="submit"
                 >
@@ -275,20 +275,20 @@ export function TransactionList({
 
   return (
     <>
-      <form action="/dashboard" className="grid gap-2 border-b border-zinc-100 py-3 sm:grid-cols-2">
+      <form action="/dashboard/transactions" className="grid gap-2 rounded-2xl bg-slate-50/80 p-3 sm:grid-cols-2 sm:p-4">
         <div className="flex flex-wrap gap-2 sm:col-span-2">
-          {[{ label: "Bulan ini", range: monthRange() }, { label: "30 hari", range: last30Days() }].map(({ label, range }) => <a key={label} href={`/dashboard?from=${range[0]}&to=${range[1]}`} className="rounded-full border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-600 hover:border-emerald-300 hover:text-emerald-800">{label}</a>)}
+          {[{ label: "Bulan ini", range: monthRange() }, { label: "30 hari", range: last30Days() }].map(({ label, range }) => <a key={label} href={`/dashboard/transactions?from=${range[0]}&to=${range[1]}`} className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-100">{label}</a>)}
         </div>
         <input
           name="q"
-          className="h-10 rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-800"
+          className="h-10 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 shadow-sm placeholder:text-zinc-400"
           placeholder="Cari kategori atau catatan"
           defaultValue={filters.q}
         />
         <div className="grid grid-cols-2 gap-2">
           <select
             name="type"
-            className="h-10 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800"
+            className="h-10 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 shadow-sm"
             defaultValue={filters.type}
           >
             <option value="ALL">Semua jenis</option>
@@ -297,7 +297,7 @@ export function TransactionList({
           </select>
           <select
             name="category"
-            className="h-10 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800"
+            className="h-10 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 shadow-sm"
             defaultValue={filters.category}
           >
             <option value="ALL">Semua kategori</option>
@@ -307,28 +307,28 @@ export function TransactionList({
         <input
           aria-label="Tanggal mulai"
           name="from"
-          className="h-10 rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-800"
+          className="h-10 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 shadow-sm"
           type="date"
           defaultValue={filters.from}
         />
         <input
           aria-label="Tanggal selesai"
           name="to"
-          className="h-10 rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-800"
+          className="h-10 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-800 shadow-sm"
           type="date"
           defaultValue={filters.to}
         />
         <div className="flex items-center gap-2 sm:col-span-2">
-          <button className="h-10 rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white transition hover:bg-emerald-900" type="submit">Terapkan filter</button>
-          <a className="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-zinc-600 hover:bg-zinc-100" href="/dashboard">Reset</a>
+          <button className="h-10 rounded-xl bg-gradient-to-r from-emerald-700 to-teal-600 px-4 text-sm font-semibold text-white shadow-sm shadow-emerald-900/15 transition hover:from-emerald-800 hover:to-teal-700" type="submit">Terapkan filter</button>
+          <a className="inline-flex h-10 items-center rounded-xl px-4 text-sm font-medium text-zinc-600 transition hover:bg-white hover:text-zinc-900" href="/dashboard/transactions">Reset</a>
           <span className="ml-auto text-xs text-zinc-500">{total.toLocaleString("id-ID")} transaksi ditemukan</span>
         </div>
         <div className="flex items-center justify-between sm:col-span-2">
-          <a className="inline-flex h-9 items-center rounded-lg border border-zinc-200 bg-white px-3 text-xs font-semibold text-zinc-700 hover:bg-zinc-50" href="/api/transactions/export">Ekspor CSV</a>
+          <a className="inline-flex h-9 items-center rounded-xl border border-violet-200 bg-violet-50 px-3 text-xs font-semibold text-violet-800 transition hover:bg-violet-100" href="/api/transactions/export">Ekspor CSV</a>
           <p className="text-xs text-zinc-500">Ekspor mencakup seluruh transaksi.</p>
         </div>
       </form>
-      <ul className="divide-y divide-slate-100">
+      <ul className="mt-3 divide-y divide-zinc-100">
         {transactions.length ? (
           transactions.map((transaction) => (
             <EditableTransaction key={transaction.id} transaction={transaction} />
@@ -340,10 +340,10 @@ export function TransactionList({
         )}
       </ul>
       {total > pageSize && (
-        <nav aria-label="Halaman transaksi" className="mt-1 flex items-center justify-between border-t border-slate-100 py-3 text-sm">
-          {page > 1 ? <a className="inline-flex items-center gap-1 font-semibold text-forest" href={pageHref(page - 1, filters)}><ChevronUp size={16} /> Sebelumnya</a> : <span />}
+        <nav aria-label="Halaman transaksi" className="mt-3 flex items-center justify-between border-t border-slate-100 py-3 text-sm">
+          {page > 1 ? <a className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-emerald-800 transition hover:bg-emerald-50" href={pageHref(page - 1, filters)}><ChevronUp size={16} /> Sebelumnya</a> : <span />}
           <span className="text-xs text-zinc-500">Halaman {page} dari {Math.ceil(total / pageSize)}</span>
-          {page * pageSize < total ? <a className="inline-flex items-center gap-1 font-semibold text-forest" href={pageHref(page + 1, filters)}>Berikutnya <ChevronDown size={16} /></a> : <span />}
+          {page * pageSize < total ? <a className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-semibold text-emerald-800 transition hover:bg-emerald-50" href={pageHref(page + 1, filters)}>Berikutnya <ChevronDown size={16} /></a> : <span />}
         </nav>
       )}
     </>
@@ -370,5 +370,5 @@ function pageHref(page: number, filters: { q: string; type: string; category: st
   if (filters.from) params.set("from", filters.from);
   if (filters.to) params.set("to", filters.to);
   params.set("page", String(page));
-  return `/dashboard?${params.toString()}`;
+  return `/dashboard/transactions?${params.toString()}`;
 }

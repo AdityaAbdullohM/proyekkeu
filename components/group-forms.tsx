@@ -26,7 +26,7 @@ export function GroupForms() {
     <>
       <div className="flex flex-wrap gap-2">
         <Button
-          className="h-10 rounded-lg bg-emerald-800 px-3.5 font-semibold text-white hover:bg-emerald-900"
+          className="h-10 rounded-xl bg-gradient-to-r from-indigo-700 to-violet-600 px-3.5 font-semibold text-white shadow-sm shadow-indigo-900/15 transition hover:-translate-y-0.5 hover:from-indigo-800 hover:to-violet-700"
           onClick={() => setMode("create")}
           type="button"
         >
@@ -34,7 +34,7 @@ export function GroupForms() {
         </Button>
         <Button
           variant="outline"
-          className="h-10 rounded-lg border-zinc-200 px-3.5 font-semibold text-zinc-700 hover:bg-zinc-50"
+          className="h-10 rounded-xl border-indigo-200 bg-white/80 px-3.5 font-semibold text-indigo-800 shadow-sm transition hover:bg-indigo-50"
           onClick={() => setMode("join")}
           type="button"
         >
@@ -68,7 +68,7 @@ export function GroupForms() {
                 <label className="block text-sm font-medium text-zinc-700">
                   Nama grup
                   <input
-                    className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-zinc-900"
+                    className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-zinc-900 shadow-sm"
                     maxLength={80}
                     minLength={2}
                     name="name"
@@ -79,14 +79,14 @@ export function GroupForms() {
                 <label className="block text-sm font-medium text-zinc-700">
                   Catatan <span className="font-normal text-zinc-400">(opsional)</span>
                   <input
-                    className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 text-zinc-900"
+                    className="mt-1.5 w-full rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-zinc-900 shadow-sm"
                     maxLength={240}
                     name="description"
                     placeholder="Keterangan singkat grup"
                   />
                 </label>
                 <button
-                  className="h-10 w-full rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
+                  className="h-11 w-full rounded-xl bg-gradient-to-r from-indigo-700 to-violet-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:from-indigo-800 hover:to-violet-700"
                   disabled={creating}
                   type="submit"
                 >
@@ -100,7 +100,7 @@ export function GroupForms() {
                   Kode undangan
                   <input
                     autoCapitalize="characters"
-                    className="mt-1.5 w-full rounded-lg border border-zinc-200 px-3 py-2.5 font-mono uppercase tracking-widest text-zinc-900"
+                    className="mt-1.5 w-full rounded-xl border border-indigo-200 bg-indigo-50/40 px-3 py-3 text-center font-mono font-semibold uppercase tracking-[0.3em] text-indigo-950 shadow-sm"
                     maxLength={6}
                     minLength={6}
                     name="inviteCode"
@@ -109,7 +109,7 @@ export function GroupForms() {
                   />
                 </label>
                 <button
-                  className="h-10 w-full rounded-lg bg-emerald-800 px-4 text-sm font-semibold text-white hover:bg-emerald-900"
+                  className="h-11 w-full rounded-xl bg-gradient-to-r from-indigo-700 to-violet-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:from-indigo-800 hover:to-violet-700"
                   disabled={joining}
                   type="submit"
                 >

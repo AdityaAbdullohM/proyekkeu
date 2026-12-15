@@ -42,7 +42,7 @@ function ConfirmSplitPaymentButton({ splitId, amountLabel, payerName }: { splitI
   return (
     <form action={confirmSplitPayment} onSubmit={confirm}>
       <input name="splitId" type="hidden" value={splitId} />
-      <button className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-amber-600" type="submit">Konfirmasi diterima</button>
+      <button className="rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:from-amber-600 hover:to-orange-600" type="submit">Konfirmasi diterima</button>
     </form>
   );
 }
@@ -56,7 +56,7 @@ function ExpenseItem({ expense, currentUserId }: { expense: ExpenseRow; currentU
       <div className="flex items-center gap-2">
       <button
         aria-expanded={expanded}
-        className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-lg px-3 py-4 text-left transition-colors hover:bg-zinc-50 focus-visible:bg-zinc-50"
+        className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-xl px-3 py-4 text-left transition-colors hover:bg-violet-50/50 focus-visible:bg-violet-50/50"
         onClick={() => setExpanded(!expanded)}
         type="button"
       >
@@ -67,14 +67,14 @@ function ExpenseItem({ expense, currentUserId }: { expense: ExpenseRow; currentU
           </span>
         </span>
         <span className="flex shrink-0 items-center gap-2">
-          <span className={`text-sm font-semibold tabular-nums ${fullyPaid ? "text-emerald-700" : "text-rose-700"}`}>{formatIDR(expense.totalAmount)}</span>
+          <span className={`rounded-lg px-2.5 py-1.5 text-sm font-semibold tabular-nums ${fullyPaid ? "bg-emerald-50 text-emerald-700" : "bg-orange-50 text-orange-700"}`}>{formatIDR(expense.totalAmount)}</span>
           {expanded ? <ChevronUp aria-hidden="true" className="text-zinc-400" size={16} /> : <ChevronDown aria-hidden="true" className="text-zinc-400" size={16} />}
         </span>
       </button>
       {expense.paidById === currentUserId && <ManageGroupExpense expense={{ id: expense.id, title: expense.title, totalAmount: expense.totalAmount, date: expense.date, bankName: expense.bankName, isBankTransfer: expense.paymentMethod === "BANK_TRANSFER" }} />}
       </div>
       {expanded && (
-        <div className="expense-details mb-4 ml-3 border-l border-zinc-200 py-2 pl-4 pr-3">
+        <div className="expense-details mb-4 ml-3 rounded-xl border-l-2 border-violet-300 bg-violet-50/30 py-3 pl-4 pr-3">
           <p className="mb-3 text-xs text-zinc-500">Pembagian {expense.splitType === "EQUAL" ? "rata" : "nominal khusus"}</p>
           {expense.paymentAccountNumber && (
             <p className="mb-3 text-sm text-zinc-700">
@@ -140,7 +140,7 @@ function ExpenseItem({ expense, currentUserId }: { expense: ExpenseRow; currentU
 
 export function GroupExpenseList({ expenses, currentUserId }: { expenses: ExpenseRow[]; currentUserId: string }) {
   if (!expenses.length) {
-    return <p className="py-10 text-center text-sm text-zinc-500">Belum ada pengeluaran. Catat pengeluaran pertama grup ini.</p>;
+    return <div className="flex flex-col items-center rounded-2xl border border-dashed border-violet-200 bg-gradient-to-br from-violet-50/60 to-white px-5 py-8 text-center"><span className="grid h-11 w-11 place-items-center rounded-xl bg-violet-100 text-violet-700"><ChevronDown size={18} /></span><p className="mt-3 text-sm font-semibold text-zinc-700">Belum ada pengeluaran</p><p className="mt-1 text-xs text-zinc-500">Catat pengeluaran pertama grup ini untuk mulai membagi biaya.</p></div>;
   }
 
   return <ul>{expenses.map((expense) => <ExpenseItem currentUserId={currentUserId} expense={expense} key={expense.id} />)}</ul>;
